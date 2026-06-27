@@ -31,8 +31,12 @@ const Sidebar = () => {
       const users = async () => {
         setLoading(true);
         const data = await authService.userDetails();
-        console.log(data)
-  
+        // console.log(data)
+        //sign out user if token is invalid
+        if (data?.status === 401) {
+          authService.logout();
+          navigate("/");
+        }
         if (isMounted) {
           setUsers(data);
           setLoading(false);

@@ -12,6 +12,7 @@ const authService = {
   },
   //GET user details
   userDetails: async () => {
+    console.log(import.meta.env.VITE_API_URL)
   const token = localStorage.getItem("token");
   console.log(token)
 
@@ -22,7 +23,13 @@ const authService = {
   });
 
   return response.data;
-}
+},
+//logout user
+logout: () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+  navigate("/");
+},
 };
 
 

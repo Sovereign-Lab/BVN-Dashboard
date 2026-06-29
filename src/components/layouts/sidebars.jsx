@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { theme } from '../../constant/theme';
 import { 
   LayoutDashboard, Fingerprint, UsersRound, ShieldAlert,
   History, ClipboardList, Building2, KeyRound,
   BarChart2, HelpCircle, MessageCircle,
-  Users
+  Users, ChevronRight
 } from 'lucide-react';
 import authService from '../../services/authservices';
 
@@ -13,7 +13,7 @@ const menuItems = [
   { name: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={20} /> },
   { name: 'BVN Checks', path: '/dashboard', icon: <Fingerprint size={20} /> },
   { name: 'Validation History', path: '/validation-history', icon: <History size={20} /> },
-  { name: 'User Management', path: '#', icon: <UsersRound size={20} /> },
+  { name: 'User Management', path: '/user-management/staffs', icon: <UsersRound size={20} /> },
   // { name: 'Review Queue', path: '#', icon: <ClipboardList size={20} /> },
   // { name: 'Risk Flags', path: '#', icon: <ShieldAlert size={20} /> },
   // { name: 'Banks', path: '#', icon: <Building2 size={20} /> },
@@ -24,7 +24,9 @@ const menuItems = [
 const Sidebar = ({ isMobileOpen, onClose }) => {
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState([]);
+  const [userManagementOpen, setUserManagementOpen] = useState(() => Boolean(localStorage.getItem('userManagementOpen')));
   const navigate = useNavigate();
+  const location = useLocation();
 
    useEffect(() => {
       let isMounted = true;
@@ -65,6 +67,21 @@ const Sidebar = ({ isMobileOpen, onClose }) => {
         isMounted = false;
       };
     }, []);
+
+  useEffect(() => {
+    const userManagementPaths = ['/user-management/staffs', '/user-management/roles', '/user-management/system-access'];
+    if (userManagementPaths.includes(location.pathname)) {
+      setUserManagementOpen(true);
+      localStorage.setItem('userManagementOpen', 'true');
+    }
+  }, [location.pathname]);
+
+  const toggleUserManagement = () => {
+    const nextValue = !userManagementOpen;
+    setUserManagementOpen(nextValue);
+    localStorage.setItem('userManagementOpen', nextValue ? 'true' : 'false');
+  };
+
   return (
     <aside className={`fixed inset-y-0 left-0 z-40 flex h-[100vh] w-64 flex-shrink-0 flex-col border-r border-slate-200 bg-white p-6 transition-transform duration-300 lg:sticky lg:top-0 lg:z-30 lg:h-[100vh] lg:translate-x-0 ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
       <div className="flex items-center gap-2 mb-10">
@@ -78,6 +95,7 @@ const Sidebar = ({ isMobileOpen, onClose }) => {
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-4 px-3">Workspace</p>
         {menuItems.map((item) => {
           const isPlaceholder = item.path === '#';
+          const isUserManagement = item.name === 'User Management';
 
           if (isPlaceholder) {
             return (
@@ -90,6 +108,57 @@ const Sidebar = ({ isMobileOpen, onClose }) => {
                 {item.icon}
                 <span className="text-sm">{item.name}</span>
               </a>
+            );
+          }
+
+          if (isUserManagement) {
+            return (
+              <div key={item.name}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    toggleUserManagement();
+                    onClose();
+                  }}
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 transition-all ${userManagementOpen ? 'font-medium' : 'text-slate-500 hover:bg-slate-50'}`}
+                  style={{
+                    backgroundColor: userManagementOpen ? theme.colors.primary.light : 'transparent',
+                    color: userManagementOpen ? theme.colors.primary.DEFAULT : '',
+                  }}
+                >
+                  <span className="flex items-center gap-3">
+                    {item.icon}
+                    <span className="text-sm">{item.name}</span>
+                  </span>
+                  <ChevronRight size={16} className={`transition-transform ${userManagementOpen ? 'rotate-90' : ''}`} />
+                </button>
+                {userManagementOpen ? (
+                  <div className="ml-7 mt-1 space-y-1">
+                    {[
+                      { name: 'Staffs', path: '/user-management/staffs' },
+                      { name: 'Roles', path: '/user-management/roles' },
+                      { name: 'System Access', path: '/user-management/system-access' },
+                    ].map((subItem) => (
+                      <NavLink
+                        key={subItem.path}
+                        to={subItem.path}
+                        onClick={onClose}
+                        className={({ isActive }) =>
+                          `flex items-center rounded-lg px-3 py-2 text-sm transition-all ${
+                            isActive ? 'font-medium text-slate-900' : 'text-slate-500 hover:bg-slate-50'
+                          }`
+                        }
+                        style={({ isActive }) => ({
+                          backgroundColor: isActive ? theme.colors.primary.light : 'transparent',
+                          color: isActive ? theme.colors.primary.DEFAULT : '',
+                        })}
+                      >
+                        {subItem.name}
+                      </NavLink>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
             );
           }
 

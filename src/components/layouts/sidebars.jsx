@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { theme } from '../../constant/theme';
 import { 
   LayoutDashboard, Fingerprint, UsersRound, ShieldAlert,
@@ -13,7 +13,7 @@ const menuItems = [
   { name: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={20} /> },
   { name: 'BVN Checks', path: '/dashboard', icon: <Fingerprint size={20} /> },
   { name: 'Validation History', path: '/validation-history', icon: <History size={20} /> },
-  { name: 'Customers', path: '#', icon: <UsersRound size={20} /> },
+  { name: 'User Management', path: '#', icon: <UsersRound size={20} /> },
   // { name: 'Review Queue', path: '#', icon: <ClipboardList size={20} /> },
   // { name: 'Risk Flags', path: '#', icon: <ShieldAlert size={20} /> },
   // { name: 'Banks', path: '#', icon: <Building2 size={20} /> },
@@ -21,25 +21,41 @@ const menuItems = [
   { name: 'Reports', path: '#', icon: <BarChart2 size={20} /> },
 ];
 
-const Sidebar = () => {
+const Sidebar = ({ isMobileOpen, onClose }) => {
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState([]);
+  const navigate = useNavigate();
 
    useEffect(() => {
       let isMounted = true;
   
       const users = async () => {
         setLoading(true);
-        const data = await authService.userDetails();
-        // console.log(data)
-        //sign out user if token is invalid
-        if (data?.status === 401) {
+
+        try {
+          const data = await authService.userDetails();
+
+          if (data?.status === 401) {
+            authService.logout();
+            if (isMounted) {
+              navigate('/', { replace: true });
+            }
+            return;
+          }
+
+          if (isMounted) {
+            setUsers(data);
+          }
+        } catch (error) {
+          console.error('Unable to load user details', error);
           authService.logout();
-          navigate("/");
-        }
-        if (isMounted) {
-          setUsers(data);
-          setLoading(false);
+          if (isMounted) {
+            navigate('/', { replace: true });
+          }
+        } finally {
+          if (isMounted) {
+            setLoading(false);
+          }
         }
       };
   
@@ -50,7 +66,7 @@ const Sidebar = () => {
       };
     }, []);
   return (
-    <aside className="hidden w-64 min-h-screen shrink-0 bg-white border-r border-slate-200 p-6 lg:flex lg:flex-col">
+    <aside className={`fixed inset-y-0 left-0 z-40 flex h-[100vh] w-64 flex-shrink-0 flex-col border-r border-slate-200 bg-white p-6 transition-transform duration-300 lg:sticky lg:top-0 lg:z-30 lg:h-[100vh] lg:translate-x-0 ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
       <div className="flex items-center gap-2 mb-10">
         <div className="w-8 h-8 flex items-center justify-center font-bold text-white rounded-lg" style={{ backgroundColor: theme.colors.primary.DEFAULT }}>
           L
@@ -68,6 +84,7 @@ const Sidebar = () => {
               <a
                 key={item.name}
                 href="#"
+                onClick={onClose}
                 className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-slate-500 transition-all hover:bg-slate-50"
               >
                 {item.icon}
@@ -80,6 +97,7 @@ const Sidebar = () => {
             <NavLink
               key={item.name}
               to={item.path}
+              onClick={onClose}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all ${
                   isActive ? 'font-medium' : 'text-slate-500 hover:bg-slate-50'

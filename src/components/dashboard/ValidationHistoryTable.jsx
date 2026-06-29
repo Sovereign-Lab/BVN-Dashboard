@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import SearchFilterBar from './SearchFilterBar';
 import StatusBadge from './StatusBadge';
 
+const MAX_RECENT_ITEMS = 5;
 const PAGE_SIZE = 5;
 
 const ValidationHistoryTable = ({ history, loading, onViewDetails }) => {
@@ -23,10 +24,7 @@ const ValidationHistoryTable = ({ history, loading, onViewDetails }) => {
     });
   }, [history, searchTerm, statusFilter]);
 
-  const pageCount = Math.max(1, Math.ceil(filteredHistory.length / PAGE_SIZE));
-  const safePage = Math.min(page, pageCount);
-  const startIndex = (safePage - 1) * PAGE_SIZE;
-  const paginatedHistory = filteredHistory.slice(startIndex, startIndex + PAGE_SIZE);
+  const visibleHistory = filteredHistory.slice(0, MAX_RECENT_ITEMS);
 
   const handleSearchChange = (value) => {
     setSearchTerm(value);
@@ -74,8 +72,8 @@ const ValidationHistoryTable = ({ history, loading, onViewDetails }) => {
                   </span>
                 </td>
               </tr>
-            ) : paginatedHistory.length > 0 ? (
-              paginatedHistory.map((item) => (
+            ) : visibleHistory.length > 0 ? (
+              visibleHistory.map((item) => (
                 <tr key={item.id} className="transition hover:bg-slate-50/70">
                   <td className="px-6 py-4 font-mono text-slate-700">{item.bvn}</td>
                   <td className="px-6 py-4 font-semibold text-slate-900">{item.fullName}</td>
@@ -105,34 +103,8 @@ const ValidationHistoryTable = ({ history, loading, onViewDetails }) => {
         </table>
       </div>
 
-      <div className="flex flex-col gap-3 border-t border-slate-100 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-slate-500">
-          Showing {filteredHistory.length === 0 ? 0 : startIndex + 1}-{Math.min(startIndex + PAGE_SIZE, filteredHistory.length)} of{' '}
-          {filteredHistory.length}
-        </p>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={safePage === 1}
-            onClick={() => setPage((currentPage) => Math.max(1, currentPage - 1))}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <ChevronLeft size={16} />
-            Previous
-          </button>
-          <span className="px-2 text-sm font-semibold text-slate-500">
-            Page {safePage} of {pageCount}
-          </span>
-          <button
-            type="button"
-            disabled={safePage === pageCount}
-            onClick={() => setPage((currentPage) => Math.min(pageCount, currentPage + 1))}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Next
-            <ChevronRight size={16} />
-          </button>
-        </div>
+      <div className="border-t border-slate-100 px-6 py-4 text-sm text-slate-500">
+        Showing {filteredHistory.length} validation{filteredHistory.length === 1 ? '' : 's'}
       </div>
     </section>
   );

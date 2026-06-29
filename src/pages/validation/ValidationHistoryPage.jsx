@@ -4,6 +4,7 @@ import ValidationDetailsModal from '../../components/validation/ValidationDetail
 import ValidationFilters from '../../components/validation/ValidationFilters';
 import ValidationStats from '../../components/validation/ValidationStats';
 import ValidationTable from '../../components/validation/ValidationTable';
+import authService from '../../services/authservices';
 
 const validationRecords = [
   {
@@ -161,6 +162,7 @@ const validationRecords = [
     },
   },
 ];
+//
 
 const buildDetails = (record) => ({
   ...record,
@@ -215,26 +217,46 @@ const defaultFilters = {
   endDate: '',
 };
 
-const getRecordDate = (record) => new Date(record.dateValidated.replace(' ', 'T'));
+const getRecordDate = (record) => {
+  if (!record.validatedAt) {
+    return null;
+  }
+
+  const parsedDate = new Date(record.validatedAt);
+  return Number.isNaN(parsedDate.getTime()) ? null : parsedDate;
+};
+
+const toUtcDateOnly = (date) => {
+  const normalizedDate = new Date(date);
+  return new Date(Date.UTC(normalizedDate.getUTCFullYear(), normalizedDate.getUTCMonth(), normalizedDate.getUTCDate()));
+};
 
 const isWithinDateRange = (record, filters) => {
   const recordDate = getRecordDate(record);
-  const now = new Date('2026-06-25T15:00:00');
+
+  if (!recordDate) {
+    return false;
+  }
+
+  const now = new Date();
+  const todayStart = toUtcDateOnly(now);
+  const todayEnd = new Date(todayStart);
+  todayEnd.setUTCDate(todayEnd.getUTCDate() + 1);
 
   if (filters.dateRange === 'today') {
-    return recordDate.toDateString() === now.toDateString();
+    return recordDate >= todayStart && recordDate < todayEnd;
   }
 
   if (filters.dateRange === '7days' || filters.dateRange === '30days') {
     const days = filters.dateRange === '7days' ? 7 : 30;
-    const start = new Date(now);
-    start.setDate(now.getDate() - days);
-    return recordDate >= start && recordDate <= now;
+    const start = new Date(todayStart);
+    start.setUTCDate(start.getUTCDate() - days);
+    return recordDate >= start && recordDate < todayEnd;
   }
 
   if (filters.dateRange === 'custom' && filters.startDate && filters.endDate) {
-    const start = new Date(`${filters.startDate}T00:00:00`);
-    const end = new Date(`${filters.endDate}T23:59:59`);
+    const start = new Date(`${filters.startDate}T00:00:00Z`);
+    const end = new Date(`${filters.endDate}T23:59:59.999Z`);
     return recordDate >= start && recordDate <= end;
   }
 
@@ -330,11 +352,77 @@ const ValidationHistoryPage = () => {
     let isMounted = true;
 
     const loadHistory = async () => {
-      const data = await mockApi.getValidationHistory();
+      try {
+        setTableLoading(true);
+        const response = await authService.getValidationHistory();
 
-      if (isMounted) {
-        setValidations(data);
-        setTableLoading(false);
+        const payload = Array.isArray(response?.data)
+          ? response.data
+          : Array.isArray(response?.data?.data)
+            ? response.data.data
+            : [];
+
+        if (!response?.success || !Array.isArray(payload)) {
+          if (isMounted) {
+            setValidations([]);
+          }
+          return;
+        }
+
+        const sortedPayload = [...payload].sort((firstItem, secondItem) => {
+          const firstDate = firstItem?.createdAt ? new Date(firstItem.createdAt).getTime() : 0;
+          const secondDate = secondItem?.createdAt ? new Date(secondItem.createdAt).getTime() : 0;
+          return secondDate - firstDate;
+        });
+
+        const normalized = sortedPayload.map((customer, index) => ({
+          id: customer._id || `validation-${index + 1}`,
+          bvn: customer.bvn || '',
+          fullName: [customer.first_name, customer.middle_name, customer.last_name]
+            .filter(Boolean)
+            .join(' ')
+            .trim() || 'N/A',
+          firstName: customer.first_name || '',
+          middleName: customer.middle_name || '',
+          lastName: customer.last_name || '',
+          gender: customer.gender || 'N/A',
+          dateOfBirth: customer.date_of_birth || 'N/A',
+          phoneNumber: customer.phone_number_1 || customer.phone_number_2 || 'N/A',
+          email: customer.email || 'N/A',
+          address: customer.residential_address || 'N/A',
+          dateValidated: customer.createdAt
+            ? new Date(customer.createdAt).toLocaleString()
+            : 'N/A',
+          validatedAt: customer.createdAt || null,
+          status:
+            String(customer.validation_status || '').toLowerCase() === 'verified'
+              ? 'verified'
+              : String(customer.validation_status || '').toLowerCase() === 'pending'
+                ? 'pending'
+                : 'failed',
+          source: 'BVN API',
+          requestReference: customer.request_reference || '',
+          responseCode: String(customer.validation_status || '').toLowerCase() === 'verified' ? '00' : '99',
+          enrollmentBank: customer.enrollment_bank || 'N/A',
+          watchlistStatus: customer.watch_listed ?? 'N/A',
+          createdBy: customer.validated_by_name || customer.validated_by || 'System',
+          department: 'Compliance',
+          staffEmail: customer.validated_by_email || '',
+          staffRole: 'Validator',
+        }));
+
+        if (isMounted) {
+          setValidations(normalized);
+        }
+      } catch (err) {
+        console.error('Unable to load validation history', err);
+        if (isMounted) {
+          setValidations([]);
+        }
+      } finally {
+        if (isMounted) {
+          setTableLoading(false);
+        }
       }
     };
 
@@ -377,15 +465,18 @@ const ValidationHistoryPage = () => {
     [validations],
   );
 
-  const handleViewDetails = async (id) => {
-    setModalOpen(true);
-    setModalLoading(true);
-    setSelectedValidation(null);
-    const details = await mockApi.getValidationDetails(id);
-    setSelectedValidation(details);
-    setModalLoading(false);
-  };
+ const handleViewDetails = async (id) => {
+  setModalOpen(true);
+  setModalLoading(true);
 
+  const record = validations.find((item) => item.id === id);
+
+  if (record) {
+    setSelectedValidation(buildDetails(record));
+  }
+
+  setModalLoading(false);
+};
   return (
     <DashboardLayout>
       <div className="space-y-7">

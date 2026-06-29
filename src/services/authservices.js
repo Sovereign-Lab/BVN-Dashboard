@@ -12,9 +12,11 @@ const authService = {
   },
   //GET user details
   userDetails: async () => {
-    console.log(import.meta.env.VITE_API_URL)
   const token = localStorage.getItem("token");
-  console.log(token)
+
+  if (!token) {
+    return { success: false, status: 401, message: 'Unauthorized' };
+  }
 
   const response = await api.get("/users/v1/details", {
     headers: {
@@ -28,8 +30,22 @@ const authService = {
 logout: () => {
   localStorage.removeItem("token");
   localStorage.removeItem("user");
-  navigate("/");
+  return { success: true, message: "Logged out successfully" };
 },
+//validate bvn
+validateBvn: async (bvn) => {
+  const response = await api.post("/bvn/v1/validate", { bvn });
+  return response.data;
+},
+getValidationHistory: async () => {
+  const token = localStorage.getItem("token");
+  const response = await api.get("/bvn/v1/all", {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return response.data;
+}
 };
 
 

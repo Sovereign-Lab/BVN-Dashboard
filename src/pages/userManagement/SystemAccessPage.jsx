@@ -3,6 +3,7 @@ import { Search } from 'lucide-react';
 import DashboardLayout from '../../components/layouts/dashboardLayout';
 import ToastBanner from '../../components/common/ToastBanner';
 import authService from '../../services/authservices';
+import { useAuth } from '../../context/AuthContext';
 import { hasAnyPermission } from '../../utils/permissions';
 
 const extractPayload = (response) => {
@@ -21,20 +22,9 @@ const SystemAccessPage = () => {
   const [resourceFilter, setResourceFilter] = useState('all');
   const [actionFilter, setActionFilter] = useState('all');
   const [toast, setToast] = useState(null);
-  const [currentUser, setCurrentUser] = useState(null);
+  const { currentUser } = useAuth();
 
   useEffect(() => {
-    const loadCurrentUser = async () => {
-      try {
-        const response = await authService.userDetails();
-        const userPayload = response?.user || response?.data?.user || response?.data || response;
-        setCurrentUser(userPayload || null);
-      } catch (error) {
-        console.error('Unable to load current user permissions', error);
-        setCurrentUser(null);
-      }
-    };
-
     const loadPermissions = async () => {
       setLoading(true);
       try {
@@ -55,7 +45,6 @@ const SystemAccessPage = () => {
       }
     };
 
-    loadCurrentUser();
     loadPermissions();
   }, []);
 

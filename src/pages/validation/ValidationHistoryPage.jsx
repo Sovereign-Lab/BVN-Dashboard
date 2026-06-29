@@ -5,6 +5,7 @@ import ValidationFilters from '../../components/validation/ValidationFilters';
 import ValidationStats from '../../components/validation/ValidationStats';
 import ValidationTable from '../../components/validation/ValidationTable';
 import authService from '../../services/authservices';
+import { useAuth } from '../../context/AuthContext';
 import { hasAnyPermission } from '../../utils/permissions';
 
 const validationRecords = [
@@ -348,25 +349,10 @@ const ValidationHistoryPage = () => {
   const [selectedValidation, setSelectedValidation] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalLoading, setModalLoading] = useState(false);
-  const [currentUser, setCurrentUser] = useState(null);
+  const { currentUser } = useAuth();
 
   useEffect(() => {
     let isMounted = true;
-
-    const loadCurrentUser = async () => {
-      try {
-        const response = await authService.userDetails();
-        const userPayload = response?.user || response?.data?.user || response?.data || response;
-        if (isMounted) {
-          setCurrentUser(userPayload || null);
-        }
-      } catch (error) {
-        console.error('Unable to load current user permissions', error);
-        if (isMounted) {
-          setCurrentUser(null);
-        }
-      }
-    };
 
     const loadHistory = async () => {
       try {
@@ -443,7 +429,6 @@ const ValidationHistoryPage = () => {
       }
     };
 
-    loadCurrentUser();
     loadHistory();
 
     return () => {

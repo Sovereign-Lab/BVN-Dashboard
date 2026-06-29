@@ -7,7 +7,7 @@ import {
   BarChart2, HelpCircle, MessageCircle,
   Users, ChevronRight
 } from 'lucide-react';
-import authService from '../../services/authservices';
+import { useAuth } from '../../context/AuthContext';
 import { hasPermission  } from '../../utils/permissions';
 
 const menuItems = [
@@ -23,72 +23,15 @@ const menuItems = [
 ];
 
 const Sidebar = ({ isMobileOpen, onClose }) => {
-  const [loading, setLoading] = useState(true);
-  const [users, setUsers] = useState([]);
   const [userManagementOpen, setUserManagementOpen] = useState(() => Boolean(localStorage.getItem('userManagementOpen')));
-  const navigate = useNavigate();
   const location = useLocation();
-  const [currentUser, setCurrentUser] = useState(null);
+  const { currentUser } = useAuth();
 
 const canViewUserManagement = hasPermission(currentUser, "View User Management");
   const canViewUsers = hasPermission(currentUser,"View Users");
   const canViewRoles = hasPermission(currentUser, "View Roles");
   const canViewSystemAccess = hasPermission(currentUser, "View System Access");
   const canViewReports = hasPermission(currentUser, "View Report");
-
-   useEffect(() => {
-      let isMounted = true;
-      const loadCurrentUser = async () => {
-        try {
-          const response = await authService.userDetails();
-          const userPayload = response?.user || response?.data?.user || response?.data || response;
-          if (isMounted) {
-            setCurrentUser(userPayload || null);
-          }
-        } catch (error) {
-          console.error('Unable to load current user permissions', error);
-          if (isMounted) {
-            setCurrentUser(null);
-          }
-        }
-      };
-      const users = async () => {
-        setLoading(true);
-
-        try {
-          const data = await authService.userDetails();
-
-          if (data?.status === 401) {
-            authService.logout();
-            if (isMounted) {
-              navigate('/', { replace: true });
-            }
-            return;
-          }
-
-          if (isMounted) {
-            setUsers(data);
-          }
-        } catch (error) {
-          console.error('Unable to load user details', error);
-          authService.logout();
-          if (isMounted) {
-            navigate('/', { replace: true });
-          }
-        } finally {
-          if (isMounted) {
-            setLoading(false);
-          }
-        }
-      };
-  
-      loadCurrentUser();
-      users();
-  
-      return () => {
-        isMounted = false;
-      };
-    }, []);
 
   useEffect(() => {
     const userManagementPaths = ['/user-management/staffs', '/user-management/roles', '/user-management/system-access'];
@@ -224,14 +167,13 @@ const canViewUserManagement = hasPermission(currentUser, "View User Management")
 
         <div className="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
           <img
-  src={`https://ui-avatars.com/api/?name=${users?.user?.firstName} ${users?.user?.lastName}`}
+  src={`https://ui-avatars.com/api/?name=${currentUser?.firstName || ''} ${currentUser?.lastName || ''}`}
   alt="User"
   className="w-10 h-10 rounded-full"
 />
           <div className="flex-1 overflow-hidden">
-            <p className="text-sm font-bold text-slate-900 truncate">  {users?.user?.firstName} {users?.user?.lastName}
-</p>
-            <p className="text-xs text-slate-500 truncate">{users?.user?.email}</p>
+            <p className="text-sm font-bold text-slate-900 truncate">{currentUser?.firstName && currentUser?.lastName ? `${currentUser.firstName} ${currentUser.lastName}` : 'Signed in user'}</p>
+            <p className="text-xs text-slate-500 truncate">{currentUser?.email || 'No email available'}</p>
           </div>
         </div>
       </div>

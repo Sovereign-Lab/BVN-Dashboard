@@ -2,26 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Menu, Settings, LogOut, UserCircle2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { theme } from '../../constant/theme';
-import authService from '../../services/authservices';
+import { useAuth } from '../../context/AuthContext';
 
 const Header = ({ onMenuToggle, onLogoutStart }) => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [user, setUser] = useState(null);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
-
-  useEffect(() => {
-    const loadUser = async () => {
-      try {
-        const response = await authService.userDetails();
-        setUser(response?.user || null);
-      } catch (error) {
-        console.error('Unable to load user details', error);
-      }
-    };
-
-    loadUser();
-  }, []);
+  const { currentUser, logout } = useAuth();
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -51,7 +38,7 @@ const Header = ({ onMenuToggle, onLogoutStart }) => {
     }
 
     onLogoutStart();
-    authService.logout();
+    logout();
 
     window.setTimeout(() => {
       navigate('/');
@@ -95,9 +82,9 @@ const Header = ({ onMenuToggle, onLogoutStart }) => {
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold text-slate-900">
-                    {user?.firstName && user?.lastName ? `${user.firstName} ${user.lastName}` : 'Signed in user'}
+                    {currentUser?.firstName && currentUser?.lastName ? `${currentUser.firstName} ${currentUser.lastName}` : 'Signed in user'}
                   </p>
-                  <p className="truncate text-xs text-slate-500">{user?.email || 'No email available'}</p>
+                  <p className="truncate text-xs text-slate-500">{currentUser?.email || 'No email available'}</p>
                 </div>
               </div>
             </div>

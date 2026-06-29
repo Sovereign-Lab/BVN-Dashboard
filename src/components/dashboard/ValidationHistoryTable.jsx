@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 import SearchFilterBar from './SearchFilterBar';
 import StatusBadge from './StatusBadge';
 
-const MAX_RECENT_ITEMS = 5;
+const MAX_RECENT_ITEMS = 4;
 const PAGE_SIZE = 5;
 
 const ValidationHistoryTable = ({ history, loading, onViewDetails }) => {

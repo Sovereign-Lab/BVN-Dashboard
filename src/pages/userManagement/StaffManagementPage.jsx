@@ -5,6 +5,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import ToastBanner from '../../components/common/ToastBanner';
 import authService from '../../services/authservices';
 import { theme } from '../../constant/theme';
+import { useAuth } from '../../context/AuthContext';
 import { hasPermission } from '../../utils/permissions';
 
 const initialFormState = {
@@ -94,23 +95,11 @@ const StaffManagementPage = () => {
   const [viewingStaff, setViewingStaff] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
   const [toast, setToast] = useState(null);
-  const [currentUser, setCurrentUser] = useState(null);
+  const { currentUser } = useAuth();
 
   const pageSize = 8;
 
   useEffect(() => {
-    const loadCurrentUser = async () => {
-      try {
-        const response = await authService.userDetails();
-        const userPayload = response?.user || response?.data?.user || response?.data || response;
-        setCurrentUser(userPayload || null);
-      } catch (error) {
-        console.error('Unable to load current user permissions', error);
-        setCurrentUser(null);
-      }
-    };
-
-    loadCurrentUser();
     loadStaffs();
     loadRoles();
   }, []);

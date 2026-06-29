@@ -5,10 +5,9 @@ import ValidationHistoryTable from '../../components/dashboard/ValidationHistory
 import ValidationStats from '../../components/dashboard/ValidationStats';
 import SuccessValidationModal from '../../components/dashboard/SuccessValidationModal';
 import ValidationDetailsModal from '../../components/validation/ValidationDetailsModal';
-import authService from '../../services/authservices';
-import { hasAnyPermission, hasPermission} from '../../utils/permissions';
+import authService from '../../services/authservices';import { useAuth } from '../../context/AuthContext';import { hasAnyPermission, hasPermission} from '../../utils/permissions';
 
-const MAX_RECENT_ITEMS = 5;
+const MAX_RECENT_ITEMS = 4;
 
 const mapValidationRecord = (customer, index) => ({
   id: customer._id || `validation-${index + 1}`,
@@ -33,25 +32,10 @@ const Dashboard = () => {
   const [detailsModalOpen, setDetailsModalOpen] = useState(false);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [selectedValidation, setSelectedValidation] = useState(null);
-  const [currentUser, setCurrentUser] = useState(null);
+  const { currentUser } = useAuth();
 
   useEffect(() => {
     let isMounted = true;
-
-    const loadCurrentUser = async () => {
-      try {
-        const response = await authService.userDetails();
-        const userPayload = response?.user || response?.data?.user || response?.data || response;
-        if (isMounted) {
-          setCurrentUser(userPayload || null);
-        }
-      } catch (error) {
-        console.error('Unable to load current user permissions', error);
-        if (isMounted) {
-          setCurrentUser(null);
-        }
-      }
-    };
 
     const loadHistory = async () => {
       setHistoryLoading(true);
@@ -85,7 +69,6 @@ const Dashboard = () => {
       }
     };
 
-    loadCurrentUser();
     loadHistory();
 
     return () => {

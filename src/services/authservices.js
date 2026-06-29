@@ -10,6 +10,21 @@ const authService = {
     const response = await api.post("users/v1/register", data);
     return response.data;
   },
+  getUserRolePermissions: async () => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      return { success: false, status: 401, message: 'Unauthorized' };
+    }
+
+    const response = await api.get("roles/v1/userrole", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    return response.data;
+  },
   //GET user details
   userDetails: async () => {
   const token = localStorage.getItem("token");
@@ -18,13 +33,42 @@ const authService = {
     return { success: false, status: 401, message: 'Unauthorized' };
   }
 
-  const response = await api.get("users/v1/details", {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
+  const [detailsResponse, roleResponse] = await Promise.allSettled([
+    api.get("users/v1/details", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }),
+    api.get("roles/v1/userrole", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }),
+  ]);
 
-  return response.data;
+  const detailsData = detailsResponse.status === 'fulfilled' ? detailsResponse.value.data : null;
+  const roleData = roleResponse.status === 'fulfilled' ? roleResponse.value.data : null;
+  const userPayload = detailsData?.user || detailsData?.data?.user || detailsData?.data || detailsData || {};
+  const rolePayload = roleData?.role || roleData?.data?.role || roleData?.data || roleData || null;
+  const rolePermissions = Array.isArray(rolePayload?.permissions)
+    ? rolePayload.permissions
+    : Array.isArray(userPayload?.permissions)
+      ? userPayload.permissions
+      : Array.isArray(userPayload?.role?.permissions)
+        ? userPayload.role.permissions
+        : [];
+
+  return {
+    ...(typeof userPayload === 'object' && userPayload !== null ? userPayload : {}),
+    ...(typeof detailsData === 'object' && detailsData !== null ? detailsData : {}),
+    permissions: rolePermissions,
+    rolePermissions,
+    role: {
+      ...(userPayload?.role || {}),
+      ...(rolePayload || {}),
+      permissions: rolePermissions,
+    },
+  };
 },
 //logout user
 logout: () => {
@@ -59,7 +103,7 @@ updateStaff: async (id, data) => {
   return response.data;
 },
 toggleStaffStatus: async (id, status) => {
-  const response = await api.patch(`users/v1/${id}/status`, { status });
+  const response = await api.put(`users/v1/toggle-status/${id}`);
   return response.data;
 },
 listRoles: async () => {

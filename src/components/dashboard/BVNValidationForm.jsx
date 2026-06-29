@@ -3,7 +3,7 @@ import { Fingerprint, Loader2 } from 'lucide-react';
 import { theme } from '../../constant/theme';
 import ValidationResult from './ValidationResult';
 
-const BVNValidationForm = ({ onValidate, loading, result }) => {
+const BVNValidationForm = ({ onValidate, loading, result, canValidate = true }) => {
   const [bvn, setBvn] = useState('');
 
   const isValid = useMemo(() => /^\d{11}$/.test(bvn), [bvn]);
@@ -61,15 +61,21 @@ const BVNValidationForm = ({ onValidate, loading, result }) => {
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={!isValid || loading}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60"
-            style={{ backgroundColor: theme.colors.primary.DEFAULT }}
-          >
-            {loading ? <Loader2 className="animate-spin" size={18} /> : <Fingerprint size={18} />}
-            {loading ? 'Validating...' : 'Validate BVN'}
-          </button>
+          {canValidate ? (
+            <button
+              type="submit"
+              disabled={!isValid || loading}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60"
+              style={{ backgroundColor: theme.colors.primary.DEFAULT }}
+            >
+              {loading ? <Loader2 className="animate-spin" size={18} /> : <Fingerprint size={18} />}
+              {loading ? 'Validating...' : 'Validate BVN'}
+            </button>
+          ) : (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
+              You do not currently have permission to validate BVNs.
+            </div>
+          )}
         </form>
       </div>
 

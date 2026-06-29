@@ -5,6 +5,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import ToastBanner from '../../components/common/ToastBanner';
 import authService from '../../services/authservices';
 import { theme } from '../../constant/theme';
+import { hasPermission } from '../../utils/permissions';
 
 const initialFormState = {
   firstName: '',
@@ -34,6 +35,12 @@ const extractPayload = (response) => {
   }
   if (Array.isArray(payload?.items)) {
     return payload.items;
+  }
+  if (Array.isArray(payload?.roles)) {
+    return payload.roles;
+  }
+  if (Array.isArray(payload?.permissions)) {
+    return payload.permissions;
   }
   return [];
 };
@@ -87,10 +94,23 @@ const StaffManagementPage = () => {
   const [viewingStaff, setViewingStaff] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
   const [toast, setToast] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
 
   const pageSize = 8;
 
   useEffect(() => {
+    const loadCurrentUser = async () => {
+      try {
+        const response = await authService.userDetails();
+        const userPayload = response?.user || response?.data?.user || response?.data || response;
+        setCurrentUser(userPayload || null);
+      } catch (error) {
+        console.error('Unable to load current user permissions', error);
+        setCurrentUser(null);
+      }
+    };
+
+    loadCurrentUser();
     loadStaffs();
     loadRoles();
   }, []);
@@ -117,11 +137,15 @@ const StaffManagementPage = () => {
     setLoadingRoles(true);
     try {
       const response = await authService.listRoles();
-      const records = extractPayload(response);
-      setRoles(records.map((role) => ({
-        id: role._id || role.id,
-        name: role.name || role.roleName || 'Role',
-      })));
+      const rawResponse = response?.data ?? response;
+      const records = Array.isArray(rawResponse?.roles)
+        ? rawResponse.roles
+        : extractPayload(response);
+      const mappedRoles = records.map((role) => ({
+        id: role._id || role.id || role.roleId || '',
+        name: role.name || role.roleName || role.title || 'Role',
+      })).filter((role) => role.id);
+      setRoles(mappedRoles);
     } catch (error) {
       setRoles([]);
       setToast(error?.response?.data?.message || 'Unable to load roles right now.');
@@ -129,6 +153,10 @@ const StaffManagementPage = () => {
       setLoadingRoles(false);
     }
   };
+
+    const canViewUsers      =    hasPermission(currentUser, "View Users");
+    const canCreateStaff    =    hasPermission(currentUser, "Create User");
+    const canEditStaff      =    hasPermission(currentUser, "Edit User");
 
   const filteredStaffs = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -271,15 +299,17 @@ const StaffManagementPage = () => {
             <h1 className="mt-2 text-2xl font-semibold text-slate-950">Staff Management</h1>
             <p className="mt-2 text-sm text-slate-500">Manage staff accounts, access levels, and their current status.</p>
           </div>
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
-            style={{ backgroundColor: theme.colors.primary.DEFAULT }}
-          >
-            <UserRoundPlus size={16} />
-            Add Staff
-          </button>
+          {canCreateStaff ? (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
+              style={{ backgroundColor: theme.colors.primary.DEFAULT }}
+            >
+              <UserRoundPlus size={16} />
+              Add Staff
+            </button>
+          ) : null}
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -373,14 +403,18 @@ const StaffManagementPage = () => {
                       <td className="px-4 py-3 text-slate-600">{staff.createdAt ? new Date(staff.createdAt).toLocaleDateString() : '—'}</td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-2">
-                          <button type="button" onClick={() => setViewingStaff(staff)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
-                            <Eye size={14} className="mr-1 inline" />
-                            View
-                          </button>
-                          <button type="button" onClick={() => openEditModal(staff)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
-                            <Pencil size={14} className="mr-1 inline" />
-                            Edit
-                          </button>
+                          {canViewUsers ? (
+                            <button type="button" onClick={() => setViewingStaff(staff)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
+                              <Eye size={14} className="mr-1 inline" />
+                              View
+                            </button>
+                          ) : null}
+                          {canEditStaff ? (
+                            <button type="button" onClick={() => openEditModal(staff)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
+                              <Pencil size={14} className="mr-1 inline" />
+                              Edit
+                            </button>
+                          ) : null}
                           {staff.status === 'inactive' ? (
                             <button type="button" onClick={() => setConfirmAction({ action: 'activate', staff })} className="rounded-lg border border-emerald-200 px-2.5 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50">
                               <Power size={14} className="mr-1 inline" />
@@ -473,7 +507,9 @@ const StaffManagementPage = () => {
                 <span className="mb-1 block font-medium text-slate-700">Role</span>
                 <select value={form.role} onChange={(event) => setForm((current) => ({ ...current, role: event.target.value }))} className="w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-slate-400">
                   <option value="">{loadingRoles ? 'Loading roles...' : 'Select role'}</option>
-                  {!loadingRoles && roles.length > 0 ? roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>) : null}
+                  {!loadingRoles && roles.length > 0 ? roles.map((role) => (
+                    <option key={role.id} value={role.id}>{role.name}</option>
+                  )) : null}
                 </select>
                 {errors.role ? <span className="mt-1 block text-xs text-rose-600">{errors.role}</span> : null}
               </label>

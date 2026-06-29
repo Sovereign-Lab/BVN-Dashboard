@@ -2,7 +2,7 @@ import React from 'react';
 import { CalendarDays, Download, Loader2, Search } from 'lucide-react';
 import { theme } from '../../constant/theme';
 
-const ValidationFilters = ({ filters, onFiltersChange, onExport, loading }) => {
+const ValidationFilters = ({ filters, onFiltersChange, onExport, loading, canExport = true }) => {
   const updateFilter = (key, value) => {
     onFiltersChange({ ...filters, [key]: value });
   };
@@ -50,16 +50,22 @@ const ValidationFilters = ({ filters, onFiltersChange, onExport, loading }) => {
           </select>
         </div>
 
-        <button
-          type="button"
-          onClick={onExport}
-          disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60"
-          style={{ backgroundColor: theme.colors.primary.DEFAULT }}
-        >
-          {loading ? <Loader2 className="animate-spin" size={18} /> : <Download size={18} />}
-          Export CSV
-        </button>
+        {canExport ? (
+          <button
+            type="button"
+            onClick={onExport}
+            disabled={loading}
+            className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60"
+            style={{ backgroundColor: theme.colors.primary.DEFAULT }}
+          >
+            {loading ? <Loader2 className="animate-spin" size={18} /> : <Download size={18} />}
+            Export CSV
+          </button>
+        ) : (
+          <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
+            Export is not available for your role.
+          </div>
+        )}
       </div>
 
       {filters.dateRange === 'custom' && (

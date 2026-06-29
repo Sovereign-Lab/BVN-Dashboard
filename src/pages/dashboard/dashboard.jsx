@@ -6,6 +6,7 @@ import ValidationStats from '../../components/dashboard/ValidationStats';
 import SuccessValidationModal from '../../components/dashboard/SuccessValidationModal';
 import ValidationDetailsModal from '../../components/validation/ValidationDetailsModal';
 import authService from '../../services/authservices';
+import { hasAnyPermission, hasPermission} from '../../utils/permissions';
 
 const MAX_RECENT_ITEMS = 5;
 
@@ -32,9 +33,25 @@ const Dashboard = () => {
   const [detailsModalOpen, setDetailsModalOpen] = useState(false);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [selectedValidation, setSelectedValidation] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
+
+    const loadCurrentUser = async () => {
+      try {
+        const response = await authService.userDetails();
+        const userPayload = response?.user || response?.data?.user || response?.data || response;
+        if (isMounted) {
+          setCurrentUser(userPayload || null);
+        }
+      } catch (error) {
+        console.error('Unable to load current user permissions', error);
+        if (isMounted) {
+          setCurrentUser(null);
+        }
+      }
+    };
 
     const loadHistory = async () => {
       setHistoryLoading(true);
@@ -68,12 +85,16 @@ const Dashboard = () => {
       }
     };
 
+    loadCurrentUser();
     loadHistory();
 
     return () => {
       isMounted = false;
     };
   }, []);
+
+  const canValidateBvn = useMemo(() => hasPermission(currentUser,"Verify BVN"));
+  console.log("CVD", canValidateBvn)
 
   const stats = useMemo(() => {
     const successful = history.filter((item) => item.status === 'verified').length;
@@ -178,7 +199,7 @@ const Dashboard = () => {
 
         <ValidationStats stats={stats} />
 
-        <BVNValidationForm onValidate={handleValidate} loading={validationLoading} result={selectedResult} />
+        <BVNValidationForm onValidate={handleValidate} loading={validationLoading} result={selectedResult} canValidate={canValidateBvn} />
 
         <ValidationHistoryTable history={history} loading={historyLoading} onViewDetails={setSelectedResult} />
       </div>

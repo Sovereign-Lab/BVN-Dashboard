@@ -5,6 +5,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import ToastBanner from '../../components/common/ToastBanner';
 import authService from '../../services/authservices';
 import { theme } from '../../constant/theme';
+import { hasPermission } from '../../utils/permissions';
 
 const initialFormState = {
   name: '',
@@ -18,6 +19,7 @@ const extractPayload = (response) => {
   if (Array.isArray(payload?.data)) return payload.data;
   if (Array.isArray(payload?.results)) return payload.results;
   if (Array.isArray(payload?.roles)) return payload.roles;
+  if (Array.isArray(payload?.permissions)) return payload.permissions;
   return [];
 };
 
@@ -58,10 +60,23 @@ const RolesPage = () => {
   const [viewingRole, setViewingRole] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
   const [toast, setToast] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
 
   const pageSize = 8;
 
   useEffect(() => {
+    const loadCurrentUser = async () => {
+      try {
+        const response = await authService.userDetails();
+        const userPayload = response?.user || response?.data?.user || response?.data || response;
+        setCurrentUser(userPayload || null);
+      } catch (error) {
+        console.error('Unable to load current user permissions', error);
+        setCurrentUser(null);
+      }
+    };
+
+    loadCurrentUser();
     loadRoles();
     loadPermissions();
   }, []);
@@ -88,14 +103,17 @@ const RolesPage = () => {
     setLoadingPermissions(true);
     try {
       const response = await authService.getPermissions();
-      const records = extractPayload(response);
+      const rawResponse = response?.data ?? response;
+      const records = Array.isArray(rawResponse?.permissions)
+        ? rawResponse.permissions
+        : extractPayload(response);
       setPermissions(records.map((permission) => ({
-        id: permission._id || permission.id,
-        name: permission.name || permission.permissionName || 'Permission',
+        id: permission._id || permission.id || permission.permissionId || '',
+        name: permission.name || permission.permissionName || permission.title || 'Permission',
         description: permission.description || '',
-        resource: permission.resource || permission.resourceName || 'General',
+        resource: permission.resource || permission.resourceName || permission.module || 'General',
         action: permission.action || permission.permissionAction || 'Access',
-      })));
+      })).filter((permission) => permission.id));
     } catch (error) {
       setPermissions([]);
       setToast(error?.response?.data?.message || 'Unable to load permissions right now.');
@@ -103,6 +121,10 @@ const RolesPage = () => {
       setLoadingPermissions(false);
     }
   };
+
+  const canViewRoles = useMemo(() => hasPermission(currentUser, "View Roles" ));
+  const canCreateRole = useMemo(() => hasPermission(currentUser,"Create Roles"));
+  const canEditRole = useMemo(() => hasPermission(currentUser, "Edit Role"));
 
   const filteredRoles = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -230,10 +252,12 @@ const RolesPage = () => {
             <h1 className="mt-2 text-2xl font-semibold text-slate-950">Roles</h1>
             <p className="mt-2 text-sm text-slate-500">Create, update, and manage the access roles available to your staff.</p>
           </div>
-          <button type="button" onClick={openCreateModal} className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-white transition hover:opacity-90" style={{ backgroundColor: theme.colors.primary.DEFAULT }}>
-            <Plus size={16} />
-            Create Role
-          </button>
+          {canCreateRole ? (
+            <button type="button" onClick={openCreateModal} className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-white transition hover:opacity-90" style={{ backgroundColor: theme.colors.primary.DEFAULT }}>
+              <Plus size={16} />
+              Create Role
+            </button>
+          ) : null}
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -275,8 +299,12 @@ const RolesPage = () => {
                       <td className="px-4 py-3 text-slate-600">{role.createdAt ? new Date(role.createdAt).toLocaleDateString() : '—'}</td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-2">
-                          <button type="button" onClick={() => setViewingRole(role)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"><Eye size={14} className="mr-1 inline" />View</button>
-                          <button type="button" onClick={() => openEditModal(role)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"><Pencil size={14} className="mr-1 inline" />Edit</button>
+                          {canViewRoles ? (
+                            <button type="button" onClick={() => setViewingRole(role)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"><Eye size={14} className="mr-1 inline" />View</button>
+                          ) : null}
+                          {canEditRole ? (
+                            <button type="button" onClick={() => openEditModal(role)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"><Pencil size={14} className="mr-1 inline" />Edit</button>
+                          ) : null}
                           {role.status === 'inactive' ? <button type="button" onClick={() => setConfirmAction({ action: 'activate', role })} className="rounded-lg border border-emerald-200 px-2.5 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50"><ShieldCheck size={14} className="mr-1 inline" />Activate</button> : <button type="button" onClick={() => setConfirmAction({ action: 'deactivate', role })} className="rounded-lg border border-amber-200 px-2.5 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-50"><ShieldCheck size={14} className="mr-1 inline" />Deactivate</button>}
                           <button type="button" onClick={() => setConfirmAction({ action: 'delete', role })} className="rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"><Trash2 size={14} className="mr-1 inline" />Delete</button>
                         </div>

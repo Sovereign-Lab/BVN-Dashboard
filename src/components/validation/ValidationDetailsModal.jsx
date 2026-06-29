@@ -56,7 +56,7 @@ const FieldGrid = ({ title, fields, data, includeStatus }) => (
   </section>
 );
 
-const ValidationDetailsModal = ({ open, validation, loading, onClose, onDownloadReport }) => {
+const ValidationDetailsModal = ({ open, validation, loading, onClose, onDownloadReport, canViewReport = true }) => {
   if (!open) {
     return null;
   }
@@ -124,16 +124,18 @@ const ValidationDetailsModal = ({ open, validation, loading, onClose, onDownload
           >
             Close
           </button>
-          <button
-            type="button"
-            onClick={() => onDownloadReport(validation)}
-            disabled={!validation || loading}
-            className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60"
-            style={{ backgroundColor: theme.colors.primary.DEFAULT }}
-          >
-            <Download size={18} />
-            Download Report
-          </button>
+          {canViewReport ? (
+            <button
+              type="button"
+              onClick={() => onDownloadReport(validation)}
+              disabled={!validation || loading}
+              className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60"
+              style={{ backgroundColor: theme.colors.primary.DEFAULT }}
+            >
+              <Download size={18} />
+              Download Report
+            </button>
+          ) : null}
         </div>
       </div>
     </div>

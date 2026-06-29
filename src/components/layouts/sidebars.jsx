@@ -8,6 +8,7 @@ import {
   Users, ChevronRight
 } from 'lucide-react';
 import authService from '../../services/authservices';
+import { hasPermission  } from '../../utils/permissions';
 
 const menuItems = [
   { name: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={20} /> },
@@ -27,10 +28,30 @@ const Sidebar = ({ isMobileOpen, onClose }) => {
   const [userManagementOpen, setUserManagementOpen] = useState(() => Boolean(localStorage.getItem('userManagementOpen')));
   const navigate = useNavigate();
   const location = useLocation();
+  const [currentUser, setCurrentUser] = useState(null);
+
+const canViewUserManagement = hasPermission(currentUser, "View User Management");
+  const canViewUsers = hasPermission(currentUser,"View Users");
+  const canViewRoles = hasPermission(currentUser, "View Roles");
+  const canViewSystemAccess = hasPermission(currentUser, "View System Access");
+  const canViewReports = hasPermission(currentUser, "View Report");
 
    useEffect(() => {
       let isMounted = true;
-  
+      const loadCurrentUser = async () => {
+        try {
+          const response = await authService.userDetails();
+          const userPayload = response?.user || response?.data?.user || response?.data || response;
+          if (isMounted) {
+            setCurrentUser(userPayload || null);
+          }
+        } catch (error) {
+          console.error('Unable to load current user permissions', error);
+          if (isMounted) {
+            setCurrentUser(null);
+          }
+        }
+      };
       const users = async () => {
         setLoading(true);
 
@@ -61,6 +82,7 @@ const Sidebar = ({ isMobileOpen, onClose }) => {
         }
       };
   
+      loadCurrentUser();
       users();
   
       return () => {
@@ -96,8 +118,12 @@ const Sidebar = ({ isMobileOpen, onClose }) => {
         {menuItems.map((item) => {
           const isPlaceholder = item.path === '#';
           const isUserManagement = item.name === 'User Management';
+          const isReports = item.name === 'Reports';
 
           if (isPlaceholder) {
+            if (isReports && !canViewReports) {
+              return null;
+            }
             return (
               <a
                 key={item.name}
@@ -112,6 +138,9 @@ const Sidebar = ({ isMobileOpen, onClose }) => {
           }
 
           if (isUserManagement) {
+            if (!canViewUserManagement) {
+              return null;
+            }
             return (
               <div key={item.name}>
                 <button
@@ -135,10 +164,10 @@ const Sidebar = ({ isMobileOpen, onClose }) => {
                 {userManagementOpen ? (
                   <div className="ml-7 mt-1 space-y-1">
                     {[
-                      { name: 'Staffs', path: '/user-management/staffs' },
-                      { name: 'Roles', path: '/user-management/roles' },
-                      { name: 'System Access', path: '/user-management/system-access' },
-                    ].map((subItem) => (
+                      { name: 'Staffs', path: '/user-management/staffs', allowed: canViewUsers },
+                      { name: 'Roles', path: '/user-management/roles', allowed: canViewRoles },
+                      { name: 'System Access', path: '/user-management/system-access', allowed: canViewSystemAccess },
+                    ].filter((subItem) => subItem.allowed).map((subItem) => (
                       <NavLink
                         key={subItem.path}
                         to={subItem.path}

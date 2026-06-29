@@ -5,6 +5,7 @@ import ValidationFilters from '../../components/validation/ValidationFilters';
 import ValidationStats from '../../components/validation/ValidationStats';
 import ValidationTable from '../../components/validation/ValidationTable';
 import authService from '../../services/authservices';
+import { hasAnyPermission } from '../../utils/permissions';
 
 const validationRecords = [
   {
@@ -347,9 +348,25 @@ const ValidationHistoryPage = () => {
   const [selectedValidation, setSelectedValidation] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalLoading, setModalLoading] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
+
+    const loadCurrentUser = async () => {
+      try {
+        const response = await authService.userDetails();
+        const userPayload = response?.user || response?.data?.user || response?.data || response;
+        if (isMounted) {
+          setCurrentUser(userPayload || null);
+        }
+      } catch (error) {
+        console.error('Unable to load current user permissions', error);
+        if (isMounted) {
+          setCurrentUser(null);
+        }
+      }
+    };
 
     const loadHistory = async () => {
       try {
@@ -426,6 +443,7 @@ const ValidationHistoryPage = () => {
       }
     };
 
+    loadCurrentUser();
     loadHistory();
 
     return () => {
@@ -454,6 +472,23 @@ const ValidationHistoryPage = () => {
       return matchesSearch && matchesStatus && isWithinDateRange(record, filters);
     });
   }, [filters, validations]);
+
+  const canExportValidationHistory = useMemo(() => hasAnyPermission(currentUser, [
+    'export.validation.history',
+    'export.bvn.history',
+    'export.validation',
+    'export.reports',
+    'report.export',
+    'bvn.export',
+  ]), [currentUser]);
+
+  const canViewReport = useMemo(() => hasAnyPermission(currentUser, [
+    'view.report',
+    'view.reports',
+    'report.view',
+    'reports.view',
+    'report.download',
+  ]), [currentUser]);
 
   const stats = useMemo(
     () => ({
@@ -486,7 +521,7 @@ const ValidationHistoryPage = () => {
         </section>
 
         <ValidationStats stats={stats} />
-        <ValidationFilters filters={filters} onFiltersChange={setFilters} onExport={() => exportCsv(filteredValidations)} loading={filterLoading} />
+        <ValidationFilters filters={filters} onFiltersChange={setFilters} onExport={() => exportCsv(filteredValidations)} loading={filterLoading} canExport={canExportValidationHistory} />
         <ValidationTable validations={filteredValidations} loading={tableLoading || filterLoading} onViewDetails={handleViewDetails} />
       </div>
 
@@ -496,6 +531,7 @@ const ValidationHistoryPage = () => {
         loading={modalLoading}
         onClose={() => setModalOpen(false)}
         onDownloadReport={downloadReport}
+        canViewReport={canViewReport}
       />
     </DashboardLayout>
   );

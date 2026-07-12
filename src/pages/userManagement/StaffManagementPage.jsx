@@ -3,6 +3,7 @@ import { Eye, Pencil, Plus, Search, Power, UserRoundPlus } from 'lucide-react';
 import DashboardLayout from '../../components/layouts/dashboardLayout';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import ToastBanner from '../../components/common/ToastBanner';
+import RowActionMenu from '../../components/common/RowActionMenu';
 import authService from '../../services/authservices';
 import { theme } from '../../constant/theme';
 import { useAuth } from '../../context/AuthContext';
@@ -98,6 +99,7 @@ const StaffManagementPage = () => {
   const [viewingStaff, setViewingStaff] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
   const [toast, setToast] = useState(null);
+  const [openMenuId, setOpenMenuId] = useState(null);
   const { currentUser } = useAuth();
 
   const pageSize = 8;
@@ -397,31 +399,23 @@ const StaffManagementPage = () => {
                       </td>
                       <td className="px-4 py-3 text-slate-600">{staff.createdAt ? new Date(staff.createdAt).toLocaleDateString() : '—'}</td>
                       <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-2">
-                          {canViewUsers ? (
-                            <button type="button" onClick={() => setViewingStaff(staff)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
-                              <Eye size={14} className="mr-1 inline" />
-                              View
-                            </button>
-                          ) : null}
-                          {canEditStaff ? (
-                            <button type="button" onClick={() => openEditModal(staff)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
-                              <Pencil size={14} className="mr-1 inline" />
-                              Edit
-                            </button>
-                          ) : null}
-                          {staff.status === 'inactive' ? (
-                            <button type="button" onClick={() => setConfirmAction({ action: 'activate', staff })} className="rounded-lg border border-emerald-200 px-2.5 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50">
-                              <Power size={14} className="mr-1 inline" />
-                              Activate
-                            </button>
-                          ) : (
-                            <button type="button" onClick={() => setConfirmAction({ action: 'deactivate', staff })} className="rounded-lg border border-amber-200 px-2.5 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-50">
-                              <Power size={14} className="mr-1 inline" />
-                              Deactivate
-                            </button>
-                          )}
-                        </div>
+                        <RowActionMenu
+                          isOpen={openMenuId === staff.id}
+                          onToggle={() => setOpenMenuId((current) => (current === staff.id ? null : staff.id))}
+                          onClose={() => setOpenMenuId(null)}
+                          label={`Actions for ${staff.fullName}`}
+                          items={[
+                            { key: 'view', label: 'View Staff', icon: Eye, visible: canViewUsers, onClick: () => setViewingStaff(staff) },
+                            { key: 'edit', label: 'Edit Staff', icon: Pencil, visible: canEditStaff, onClick: () => openEditModal(staff) },
+                            {
+                              key: 'toggle-status',
+                              label: staff.status === 'inactive' ? 'Activate Staff' : 'Deactivate Staff',
+                              icon: Power,
+                              visible: canEditStaff,
+                              onClick: () => setConfirmAction({ action: staff.status === 'inactive' ? 'activate' : 'deactivate', staff }),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   ))}

@@ -6,22 +6,7 @@ import ValidationStats from '../../components/dashboard/ValidationStats';
 import SuccessValidationModal from '../../components/dashboard/SuccessValidationModal';
 import ValidationDetailsModal from '../../components/validation/ValidationDetailsModal';
 import authService from '../../services/authservices';import { useAuth } from '../../context/AuthContext';import { hasAnyPermission, hasPermission} from '../../utils/permissions';
-
-const MAX_RECENT_ITEMS = 4;
-
-const mapValidationRecord = (customer, index) => ({
-  id: customer._id || `validation-${index + 1}`,
-  fullName: [customer.first_name, customer.middle_name, customer.last_name]
-    .filter(Boolean)
-    .join(' ')
-    .trim() || 'N/A',
-  bvn: customer.bvn || '',
-  phoneNumber: customer.phone_number_1 || customer.phone_number_2 || 'N/A',
-  dateOfBirth: customer.date_of_birth || 'N/A',
-  gender: customer.gender || 'N/A',
-  status: String(customer.validation_status || '').toLowerCase() === 'verified' ? 'verified' : 'failed',
-  validationDate: customer.createdAt ? new Date(customer.createdAt).toLocaleString() : 'N/A',
-});
+import { normalizeValidationRecord } from '../../utils/normalizeValidationRecord';
 
 const Dashboard = () => {
   const [history, setHistory] = useState([]);
@@ -54,7 +39,7 @@ const Dashboard = () => {
             const secondDate = secondItem?.createdAt ? new Date(secondItem.createdAt).getTime() : 0;
             return secondDate - firstDate;
           });
-          const mappedHistory = sortedPayload.map(mapValidationRecord);
+          const mappedHistory = sortedPayload.map(normalizeValidationRecord);
           setHistory(mappedHistory);
         }
       } catch (error) {
@@ -97,19 +82,7 @@ const Dashboard = () => {
       const response = await authService.validateBvn(bvn);
 
       if (response?.success) {
-        const mappedResult = {
-          id: response?.data?._id || `validation-${Date.now()}`,
-          fullName: [response?.data?.first_name, response?.data?.middle_name, response?.data?.last_name]
-            .filter(Boolean)
-            .join(' ')
-            .trim() || 'N/A',
-          bvn: response?.data?.bvn || bvn,
-          phoneNumber: response?.data?.phone_number_1 || response?.data?.phone_number_2 || 'N/A',
-          dateOfBirth: response?.data?.date_of_birth || 'N/A',
-          gender: response?.data?.gender || 'N/A',
-          status: String(response?.data?.validation_status || '').toLowerCase() === 'verified' ? 'verified' : 'failed',
-          validationDate: response?.data?.createdAt ? new Date(response?.data?.createdAt).toLocaleString() : 'N/A',
-        };
+        const mappedResult = normalizeValidationRecord(response?.data || { bvn });
 
         setSelectedResult(mappedResult);
         setHistory((currentHistory) => [mappedResult, ...currentHistory]);
@@ -125,46 +98,8 @@ const Dashboard = () => {
     setDetailsModalOpen(true);
     setDetailsLoading(true);
 
-    const validationPayload = {
-      ...selectedResult,
-      id: selectedResult?.id || 'validation-details',
-      dateValidated: selectedResult?.validationDate || 'N/A',
-      status: selectedResult?.status || 'verified',
-      source: 'BVN API',
-      requestReference: '',
-      responseCode: selectedResult?.status === 'verified' ? '00' : '99',
-      providerResponse: {
-        firstName: selectedResult?.fullName?.split(' ')[0] || '',
-        middleName: '',
-        lastName: selectedResult?.fullName?.split(' ').slice(1).join(' ') || '',
-        phoneNumber: selectedResult?.phoneNumber || '',
-        dateOfBirth: selectedResult?.dateOfBirth || '',
-        gender: selectedResult?.gender || '',
-        enrollmentBank: 'N/A',
-        watchlistStatus: 'N/A',
-      },
-      audit: {
-        createdBy: 'System',
-        department: 'Compliance',
-        staffEmail: '',
-        staffRole: 'Validator',
-        validationTimestamp: selectedResult?.validationDate || 'N/A',
-      },
-      timeline: [
-        { label: 'Validation Requested', timestamp: selectedResult?.validationDate || 'N/A' },
-        { label: 'Validation Sent To Provider', timestamp: selectedResult?.validationDate || 'N/A' },
-        { label: 'Response Received', timestamp: selectedResult?.validationDate || 'N/A' },
-        { label: 'Validation Completed', timestamp: selectedResult?.validationDate || 'N/A' },
-      ],
-      failure: {
-        reason: '',
-        providerMessage: '',
-        errorCode: '',
-      },
-    };
-
     setTimeout(() => {
-      setSelectedValidation(validationPayload);
+      setSelectedValidation(selectedResult);
       setDetailsLoading(false);
     }, 250);
   };
@@ -198,7 +133,6 @@ const Dashboard = () => {
         validation={selectedValidation}
         loading={detailsLoading}
         onClose={() => setDetailsModalOpen(false)}
-        onDownloadReport={() => {}}
       />
     </DashboardLayout>
   );

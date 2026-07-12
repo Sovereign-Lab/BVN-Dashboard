@@ -3,6 +3,7 @@ import { Eye, Pencil, Plus, Search, Trash2, ShieldCheck } from 'lucide-react';
 import DashboardLayout from '../../components/layouts/dashboardLayout';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import ToastBanner from '../../components/common/ToastBanner';
+import RowActionMenu from '../../components/common/RowActionMenu';
 import authService from '../../services/authservices';
 import { theme } from '../../constant/theme';
 import { useAuth } from '../../context/AuthContext';
@@ -24,14 +25,25 @@ const extractPayload = (response) => {
   return [];
 };
 
+// The role's own embedded permission objects (from roles/v1/all) carry no id at all -
+// just name/description/resource/action - so a role's assigned permissions can only be
+// matched back to the master permissions catalog by name, not by id.
+const normalizePermissionName = (permission) => {
+  if (!permission) return '';
+  if (typeof permission === 'string') return permission.trim().toLowerCase();
+  return String(permission.name || '').trim().toLowerCase();
+};
+
 const normalizeRole = (role, index) => {
   const permissions = role.permissions || role.permissionIds || [];
+  const permissionNames = [...new Set(permissions.map(normalizePermissionName).filter(Boolean))];
 
   return {
     id: role._id || role.id || `role-${index + 1}`,
     name: role.name || role.roleName || "N/A",
     description: role.description || "No description provided",
     permissions,
+    permissionNames,
     permissionCount: permissions.length,
     status:
       String(role.status || "").toLowerCase() === "active"
@@ -59,6 +71,7 @@ const RolesPage = () => {
   const [viewingRole, setViewingRole] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
   const [toast, setToast] = useState(null);
+  const [openMenuId, setOpenMenuId] = useState(null);
   const { currentUser } = useAuth();
 
   const pageSize = 8;
@@ -111,7 +124,9 @@ const RolesPage = () => {
 
   const canViewRoles = useMemo(() => hasPermission(currentUser, "View Roles" ));
   const canCreateRole = useMemo(() => hasPermission(currentUser,"Create Roles"));
-  const canEditRole = useMemo(() => hasPermission(currentUser, "Edit Role"));
+  const canEditRole = useMemo(() => hasPermission(currentUser, "Edit Roles"));
+  const canToggleRoleStatus = useMemo(() => hasPermission(currentUser, "Activate Roles"));
+  const canDeleteRole = useMemo(() => hasPermission(currentUser, "Delete Roles"));
 
   const filteredRoles = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -143,10 +158,15 @@ const RolesPage = () => {
   const openEditModal = (role) => {
     setModalMode('edit');
     setSelectedRole(role);
+    // Resolve the role's assigned permission names to the master catalog's ids, since that's
+    // what the checkboxes are keyed on and what the update API expects to receive back.
+    const assignedPermissionIds = permissions
+      .filter((permission) => role.permissionNames.includes(permission.name.trim().toLowerCase()))
+      .map((permission) => permission.id);
     setForm({
       name: role.name,
       description: role.description,
-      permissions: role.permissions || [],
+      permissions: assignedPermissionIds,
     });
     setErrors({});
     setShowModal(true);
@@ -287,16 +307,31 @@ const RolesPage = () => {
                       </td>
                       <td className="px-4 py-3 text-slate-600">{role.createdAt ? new Date(role.createdAt).toLocaleDateString() : '—'}</td>
                       <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-2">
-                          {canViewRoles ? (
-                            <button type="button" onClick={() => setViewingRole(role)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"><Eye size={14} className="mr-1 inline" />View</button>
-                          ) : null}
-                          {canEditRole ? (
-                            <button type="button" onClick={() => openEditModal(role)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"><Pencil size={14} className="mr-1 inline" />Edit</button>
-                          ) : null}
-                          {role.status === 'inactive' ? <button type="button" onClick={() => setConfirmAction({ action: 'activate', role })} className="rounded-lg border border-emerald-200 px-2.5 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50"><ShieldCheck size={14} className="mr-1 inline" />Activate</button> : <button type="button" onClick={() => setConfirmAction({ action: 'deactivate', role })} className="rounded-lg border border-amber-200 px-2.5 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-50"><ShieldCheck size={14} className="mr-1 inline" />Deactivate</button>}
-                          <button type="button" onClick={() => setConfirmAction({ action: 'delete', role })} className="rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"><Trash2 size={14} className="mr-1 inline" />Delete</button>
-                        </div>
+                        <RowActionMenu
+                          isOpen={openMenuId === role.id}
+                          onToggle={() => setOpenMenuId((current) => (current === role.id ? null : role.id))}
+                          onClose={() => setOpenMenuId(null)}
+                          label={`Actions for ${role.name}`}
+                          items={[
+                            { key: 'view', label: 'View Role', icon: Eye, visible: canViewRoles, onClick: () => setViewingRole(role) },
+                            { key: 'edit', label: 'Edit Role', icon: Pencil, visible: canEditRole, onClick: () => openEditModal(role) },
+                            {
+                              key: 'toggle-status',
+                              label: role.status === 'inactive' ? 'Activate Role' : 'Deactivate Role',
+                              icon: ShieldCheck,
+                              visible: canToggleRoleStatus,
+                              onClick: () => setConfirmAction({ action: role.status === 'inactive' ? 'activate' : 'deactivate', role }),
+                            },
+                            {
+                              key: 'delete',
+                              label: 'Delete Role',
+                              icon: Trash2,
+                              visible: canDeleteRole,
+                              destructive: true,
+                              onClick: () => setConfirmAction({ action: 'delete', role }),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   ))}

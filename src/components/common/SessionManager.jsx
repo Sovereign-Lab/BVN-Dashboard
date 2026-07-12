@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import ConfirmDialog from './ConfirmDialog';
 import { useAuth } from '../../context/AuthContext';
 
-const INACTIVITY_WARNING_MS = 60 * 1000;
+const INACTIVITY_WARNING_MS = 60 * 10000;
 const INACTIVITY_LOGOUT_MS = 30 * 1000;
 const ACTIVITY_EVENTS = ['mousemove', 'click', 'keydown', 'scroll', 'touchstart', 'touchmove'];
 const ACTIVITY_LISTENER_OPTIONS = { passive: true, capture: true };

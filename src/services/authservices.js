@@ -90,6 +90,15 @@ getValidationHistory: async () => {
   });
   return response.data;
 },
+deleteValidationRecord: async (id) => {
+  const token = localStorage.getItem("token");
+  const response = await api.delete(`bvn/v1/delete/${id}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return response.data;
+},
 listStaffs: async () => {
   const response = await api.get("users/v1/all");
   return response.data;
@@ -139,6 +148,26 @@ deleteRole: async (id) => {
 },
 getPermissions: async () => {
   const response = await api.get("permission/v1/all");
+  return response.data;
+},
+listCompanies: async () => {
+  const response = await api.get("company/v1/all");
+  return response.data;
+},
+createCompany: async (data) => {
+  const response = await api.post("company/v1/create", data);
+  return response.data;
+},
+updateCompany: async (id, data) => {
+  const response = await api.put(`company/v1/update/${id}`, data);
+  return response.data;
+},
+toggleCompanyStatus: async (id, status) => {
+  const response = await api.put(`company/v1/toggle-status/${id}`);
+  return response.data;
+},
+deleteCompany: async (id) => {
+  const response = await api.delete(`company/v1/${id}`);
   return response.data;
 },
 //GET current user's profile

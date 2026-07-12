@@ -33,3 +33,46 @@ select {
 #root {
   min-height: 100vh;
 }
+
+/* BVN validation report printing - see components/validation/ValidationDetailsModal.jsx.
+   Only #validation-report-print-area (and its children) stay visible when printing, so the
+   report can be printed on its own regardless of which page/layout is rendering it behind it. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  #validation-report-print-area,
+  #validation-report-print-area * {
+    visibility: visible;
+  }
+
+  #validation-report-print-area {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+
+  .print-report-letterhead {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+  }
+
+  /* Keep each report block (letterhead, photo, field-grid sections) intact instead of letting
+     the browser slice it across a page boundary - this is what was cutting the photo off. */
+  #validation-report-print-area section,
+  #validation-report-print-area img,
+  .print-report-letterhead,
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 14mm 12mm;
+  }
+}

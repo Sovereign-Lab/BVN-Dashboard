@@ -5,6 +5,7 @@ import ValidationHistoryPage from "./pages/validation/ValidationHistoryPage";
 import StaffManagementPage from "./pages/userManagement/StaffManagementPage";
 import RolesPage from "./pages/userManagement/RolesPage";
 import SystemAccessPage from "./pages/userManagement/SystemAccessPage";
+import CompanyManagementPage from "./pages/userManagement/CompanyManagementPage";
 import ProfilePage from "./pages/profile/ProfilePage";
 import SettingsPage from "./pages/settings/SettingsPage";
 import ProtectedRoute from "./protectedRoute";
@@ -53,6 +54,14 @@ function App() {
         element={
           <ProtectedRoute>
             <SystemAccessPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/user-management/companies"
+        element={
+          <ProtectedRoute>
+            <CompanyManagementPage />
           </ProtectedRoute>
         }
       />

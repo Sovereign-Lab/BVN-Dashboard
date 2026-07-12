@@ -4,212 +4,12 @@ import ValidationDetailsModal from '../../components/validation/ValidationDetail
 import ValidationFilters from '../../components/validation/ValidationFilters';
 import ValidationStats from '../../components/validation/ValidationStats';
 import ValidationTable from '../../components/validation/ValidationTable';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
+import ToastBanner from '../../components/common/ToastBanner';
 import authService from '../../services/authservices';
 import { useAuth } from '../../context/AuthContext';
-import { hasAnyPermission } from '../../utils/permissions';
-
-const validationRecords = [
-  {
-    id: 'VAL-2026-0001',
-    bvn: '22245678919',
-    fullName: 'Amina Yusuf',
-    firstName: 'Amina',
-    middleName: 'Halima',
-    lastName: 'Yusuf',
-    gender: 'Female',
-    dateOfBirth: '1992-04-14',
-    phoneNumber: '08012345678',
-    email: 'amina.yusuf@example.com',
-    address: '18 Admiralty Way, Lekki Phase 1, Lagos',
-    dateValidated: '2026-06-25 14:21',
-    status: 'verified',
-    source: 'Operations Portal',
-    requestReference: 'REQ-LC-882901',
-    responseCode: '00',
-    enrollmentBank: 'GTBank',
-    watchlistStatus: 'Clear',
-    createdBy: 'Grace Adeyemi',
-    department: 'Customer Operations',
-    staffEmail: 'grace.adeyemi@liquidcrest.com',
-    staffRole: 'Compliance Analyst',
-  },
-  {
-    id: 'VAL-2026-0002',
-    bvn: '22345678974',
-    fullName: 'Chinedu Okafor',
-    firstName: 'Chinedu',
-    middleName: 'Emeka',
-    lastName: 'Okafor',
-    gender: 'Male',
-    dateOfBirth: '1988-10-03',
-    phoneNumber: '08098765432',
-    email: 'chinedu.okafor@example.com',
-    address: '42 Aba Road, Port Harcourt, Rivers',
-    dateValidated: '2026-06-25 13:48',
-    status: 'failed',
-    source: 'Support Console',
-    requestReference: 'REQ-LC-882870',
-    responseCode: 'BVN-404',
-    enrollmentBank: 'Access Bank',
-    watchlistStatus: 'Unavailable',
-    createdBy: 'Bola Ibrahim',
-    department: 'Customer Service',
-    staffEmail: 'bola.ibrahim@liquidcrest.com',
-    staffRole: 'Support Lead',
-    failure: {
-      reason: 'BVN record could not be matched.',
-      providerMessage: 'No customer record found for supplied BVN.',
-      errorCode: 'BVN-404',
-    },
-  },
-  {
-    id: 'VAL-2026-0003',
-    bvn: '22145678908',
-    fullName: 'Tola Martins',
-    firstName: 'Tola',
-    middleName: 'Racheal',
-    lastName: 'Martins',
-    gender: 'Female',
-    dateOfBirth: '1995-01-22',
-    phoneNumber: '08123456789',
-    email: 'tola.martins@example.com',
-    address: '7 Ring Road, Ibadan, Oyo',
-    dateValidated: '2026-06-24 16:05',
-    status: 'verified',
-    source: 'API',
-    requestReference: 'REQ-LC-881449',
-    responseCode: '00',
-    enrollmentBank: 'Zenith Bank',
-    watchlistStatus: 'Clear',
-    createdBy: 'System API',
-    department: 'Digital Channels',
-    staffEmail: 'api@liquidcrest.com',
-    staffRole: 'Service Account',
-  },
-  {
-    id: 'VAL-2026-0004',
-    bvn: '22445678962',
-    fullName: 'Ifeanyi Eze',
-    firstName: 'Ifeanyi',
-    middleName: 'Samuel',
-    lastName: 'Eze',
-    gender: 'Male',
-    dateOfBirth: '1990-09-19',
-    phoneNumber: '07034567891',
-    email: 'ifeanyi.eze@example.com',
-    address: '11 Zik Avenue, Enugu',
-    dateValidated: '2026-06-24 11:32',
-    status: 'pending',
-    source: 'Operations Portal',
-    requestReference: 'REQ-LC-881204',
-    responseCode: '102',
-    enrollmentBank: 'UBA',
-    watchlistStatus: 'Pending',
-    createdBy: 'Mary Nwachukwu',
-    department: 'Compliance',
-    staffEmail: 'mary.nwachukwu@liquidcrest.com',
-    staffRole: 'Review Officer',
-  },
-  {
-    id: 'VAL-2026-0005',
-    bvn: '12345678901',
-    fullName: 'John Doe',
-    firstName: 'John',
-    middleName: 'Ibrahim',
-    lastName: 'Doe',
-    gender: 'Male',
-    dateOfBirth: '1990-01-01',
-    phoneNumber: '08012345678',
-    email: 'john.doe@example.com',
-    address: '5 Marina Road, Lagos Island, Lagos',
-    dateValidated: '2026-06-18 09:14',
-    status: 'verified',
-    source: 'Support Console',
-    requestReference: 'REQ-LC-875340',
-    responseCode: '00',
-    enrollmentBank: 'First Bank',
-    watchlistStatus: 'Clear',
-    createdBy: 'Grace Adeyemi',
-    department: 'Customer Operations',
-    staffEmail: 'grace.adeyemi@liquidcrest.com',
-    staffRole: 'Compliance Analyst',
-  },
-  {
-    id: 'VAL-2026-0006',
-    bvn: '22545678933',
-    fullName: 'Maryam Bello',
-    firstName: 'Maryam',
-    middleName: 'Aisha',
-    lastName: 'Bello',
-    gender: 'Female',
-    dateOfBirth: '1997-12-07',
-    phoneNumber: '09023456781',
-    email: 'maryam.bello@example.com',
-    address: '9 Ahmadu Bello Way, Kano',
-    dateValidated: '2026-05-29 17:40',
-    status: 'failed',
-    source: 'API',
-    requestReference: 'REQ-LC-861991',
-    responseCode: 'DOB-409',
-    enrollmentBank: 'Stanbic IBTC',
-    watchlistStatus: 'Clear',
-    createdBy: 'System API',
-    department: 'Digital Channels',
-    staffEmail: 'api@liquidcrest.com',
-    staffRole: 'Service Account',
-    failure: {
-      reason: 'Customer date of birth mismatch.',
-      providerMessage: 'Submitted date of birth differs from provider record.',
-      errorCode: 'DOB-409',
-    },
-  },
-];
-//
-
-const buildDetails = (record) => ({
-  ...record,
-  validationTimestamp: record.dateValidated,
-  providerResponse: {
-    firstName: record.firstName,
-    middleName: record.middleName,
-    lastName: record.lastName,
-    phoneNumber: record.phoneNumber,
-    dateOfBirth: record.dateOfBirth,
-    gender: record.gender,
-    enrollmentBank: record.enrollmentBank,
-    watchlistStatus: record.watchlistStatus,
-  },
-  audit: {
-    createdBy: record.createdBy,
-    department: record.department,
-    staffEmail: record.staffEmail,
-    staffRole: record.staffRole,
-    validationTimestamp: record.dateValidated,
-  },
-  timeline: [
-    { label: 'Validation Requested', timestamp: record.dateValidated },
-    { label: 'Validation Sent To Provider', timestamp: record.dateValidated },
-    { label: 'Response Received', timestamp: record.dateValidated },
-    { label: record.status === 'pending' ? 'Awaiting Completion' : 'Validation Completed', timestamp: record.dateValidated },
-  ],
-  failure: record.failure || {
-    reason: '',
-    providerMessage: '',
-    errorCode: '',
-  },
-});
-
-const mockApi = {
-  getValidationHistory: async () => {
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    return validationRecords;
-  },
-  getValidationDetails: async (id) => {
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    const record = validationRecords.find((item) => item.id === id);
-    return record ? buildDetails(record) : null;
-  },
-};
+import { hasAnyPermission, hasPermission } from '../../utils/permissions';
+import { normalizeValidationRecord } from '../../utils/normalizeValidationRecord';
 
 const defaultFilters = {
   search: '',
@@ -280,67 +80,6 @@ const exportCsv = (records) => {
   URL.revokeObjectURL(url);
 };
 
-const downloadReport = (validation) => {
-  if (!validation) {
-    return;
-  }
-
-  const reportWindow = window.open('', '_blank', 'width=900,height=700');
-
-  if (!reportWindow) {
-    return;
-  }
-
-  reportWindow.document.write(`
-    <html>
-      <head>
-        <title>${validation.id} Validation Report</title>
-        <style>
-          body { font-family: Arial, sans-serif; color: #0f172a; padding: 32px; }
-          h1 { margin-bottom: 4px; }
-          h2 { margin-top: 28px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
-          dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-          dt { color: #64748b; font-size: 12px; text-transform: uppercase; }
-          dd { margin: 4px 0 0; font-weight: 700; }
-        </style>
-      </head>
-      <body>
-        <h1>Validation Report</h1>
-        <p>${validation.id}</p>
-        <h2>Customer Information</h2>
-        <dl>
-          <div><dt>Full Name</dt><dd>${validation.fullName}</dd></div>
-          <div><dt>BVN</dt><dd>${validation.bvn}</dd></div>
-          <div><dt>Phone Number</dt><dd>${validation.phoneNumber}</dd></div>
-          <div><dt>Email</dt><dd>${validation.email}</dd></div>
-          <div><dt>Status</dt><dd>${validation.status}</dd></div>
-          <div><dt>Date Validated</dt><dd>${validation.dateValidated}</dd></div>
-          <div><dt>Gender</dt><dd>${validation.gender}</dd></div>
-          <div><dt>Date of Birth</dt><dd>${validation.dateOfBirth}</dd></div>
-          <div><dt>Residential Address</dt><dd>${validation.address}</dd></div>
-        </dl>
-        <h2>Validation Information</h2>
-        <dl>
-          <div><dt>Validation Source</dt><dd>${validation.source}</dd></div>
-          <div><dt>Request Reference</dt><dd>${validation.requestReference}</dd></div>
-          <div><dt>Response Code</dt><dd>${validation.responseCode}</dd></div>
-          <div><dt>Enrollment Bank</dt><dd>${validation.enrollmentBank}</dd></div>
-          <div><dt>Watchlist Status</dt><dd>${validation.watchlistStatus}</dd></div>
-        </dl>
-        <h2>Audit Information</h2>
-        <dl>
-          <div><dt>Created By</dt><dd>${validation.audit.createdBy}</dd></div>
-          <div><dt>Department</dt><dd>${validation.audit.department}</dd></div>
-          <div><dt>Staff Email</dt><dd>${validation.audit.staffEmail}</dd></div>
-          <div><dt>Staff Role</dt><dd>${validation.audit.staffRole}</dd></div>
-        </dl>
-      </body>
-    </html>
-  `);
-  reportWindow.document.close();
-  reportWindow.print();
-};
-
 const ValidationHistoryPage = () => {
   const [validations, setValidations] = useState([]);
   const [filters, setFilters] = useState(defaultFilters);
@@ -349,6 +88,8 @@ const ValidationHistoryPage = () => {
   const [selectedValidation, setSelectedValidation] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalLoading, setModalLoading] = useState(false);
+  const [confirmAction, setConfirmAction] = useState(null);
+  const [toast, setToast] = useState(null);
   const { currentUser } = useAuth();
 
   useEffect(() => {
@@ -378,41 +119,7 @@ const ValidationHistoryPage = () => {
           return secondDate - firstDate;
         });
 
-        const normalized = sortedPayload.map((customer, index) => ({
-          id: customer._id || `validation-${index + 1}`,
-          bvn: customer.bvn || '',
-          fullName: [customer.first_name, customer.middle_name, customer.last_name]
-            .filter(Boolean)
-            .join(' ')
-            .trim() || 'N/A',
-          firstName: customer.first_name || '',
-          middleName: customer.middle_name || '',
-          lastName: customer.last_name || '',
-          gender: customer.gender || 'N/A',
-          dateOfBirth: customer.date_of_birth || 'N/A',
-          phoneNumber: customer.phone_number_1 || customer.phone_number_2 || 'N/A',
-          email: customer.email || 'N/A',
-          address: customer.residential_address || 'N/A',
-          dateValidated: customer.createdAt
-            ? new Date(customer.createdAt).toLocaleString()
-            : 'N/A',
-          validatedAt: customer.createdAt || null,
-          status:
-            String(customer.validation_status || '').toLowerCase() === 'verified'
-              ? 'verified'
-              : String(customer.validation_status || '').toLowerCase() === 'pending'
-                ? 'pending'
-                : 'failed',
-          source: 'BVN API',
-          requestReference: customer.request_reference || '',
-          responseCode: String(customer.validation_status || '').toLowerCase() === 'verified' ? '00' : '99',
-          enrollmentBank: customer.enrollment_bank || 'N/A',
-          watchlistStatus: customer.watch_listed ?? 'N/A',
-          createdBy: customer.validated_by_name || customer.validated_by || 'System',
-          department: 'Compliance',
-          staffEmail: customer.validated_by_email || '',
-          staffRole: 'Validator',
-        }));
+        const normalized = sortedPayload.map(normalizeValidationRecord);
 
         if (isMounted) {
           setValidations(normalized);
@@ -467,13 +174,9 @@ const ValidationHistoryPage = () => {
     'bvn.export',
   ]), [currentUser]);
 
-  const canViewReport = useMemo(() => hasAnyPermission(currentUser, [
-    'view.report',
-    'view.reports',
-    'report.view',
-    'reports.view',
-    'report.download',
-  ]), [currentUser]);
+  const canViewReport = useMemo(() => hasPermission(currentUser, 'View Report'), [currentUser]);
+
+  const canDeleteValidation = useMemo(() => hasPermission(currentUser, 'Delete Validation'), [currentUser]);
 
   const stats = useMemo(
     () => ({
@@ -492,14 +195,37 @@ const ValidationHistoryPage = () => {
   const record = validations.find((item) => item.id === id);
 
   if (record) {
-    setSelectedValidation(buildDetails(record));
+    setSelectedValidation(record);
   }
 
   setModalLoading(false);
 };
+
+  const handleDeleteRequest = (id) => {
+    const record = validations.find((item) => item.id === id);
+    setConfirmAction({ id, record });
+  };
+
+  const confirmDelete = async () => {
+    if (!confirmAction?.id) {
+      return;
+    }
+
+    try {
+      await authService.deleteValidationRecord(confirmAction.id);
+      setValidations((current) => current.filter((item) => item.id !== confirmAction.id));
+      setToast({ type: 'success', message: 'Validation record deleted successfully.' });
+      setConfirmAction(null);
+    } catch (error) {
+      setToast({ type: 'error', message: error?.response?.data?.message || 'The validation record could not be deleted.' });
+      setConfirmAction(null);
+    }
+  };
   return (
     <DashboardLayout>
       <div className="space-y-7">
+        {toast ? <ToastBanner type={toast.type} message={toast.message} onClose={() => setToast(null)} /> : null}
+
         <section>
           <h1 className="text-3xl font-bold tracking-tight text-slate-950">Validation History</h1>
           <p className="mt-2 text-sm text-slate-500">Monitor all BVN validation activities across the platform.</p>
@@ -507,7 +233,13 @@ const ValidationHistoryPage = () => {
 
         <ValidationStats stats={stats} />
         <ValidationFilters filters={filters} onFiltersChange={setFilters} onExport={() => exportCsv(filteredValidations)} loading={filterLoading} canExport={canExportValidationHistory} />
-        <ValidationTable validations={filteredValidations} loading={tableLoading || filterLoading} onViewDetails={handleViewDetails} />
+        <ValidationTable
+          validations={filteredValidations}
+          loading={tableLoading || filterLoading}
+          onViewDetails={handleViewDetails}
+          onDelete={handleDeleteRequest}
+          canDelete={canDeleteValidation}
+        />
       </div>
 
       <ValidationDetailsModal
@@ -515,8 +247,17 @@ const ValidationHistoryPage = () => {
         validation={selectedValidation}
         loading={modalLoading}
         onClose={() => setModalOpen(false)}
-        onDownloadReport={downloadReport}
         canViewReport={canViewReport}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        title="Delete validation record"
+        message={`Deleting the validation record for ${confirmAction?.record?.fullName || 'this customer'} is permanent. Continue?`}
+        confirmLabel="Delete"
+        onConfirm={confirmDelete}
+        onCancel={() => setConfirmAction(null)}
+        confirmClassName="bg-rose-600 text-white hover:bg-rose-700"
       />
     </DashboardLayout>
   );

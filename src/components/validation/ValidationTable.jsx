@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Eye } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, Trash2 } from 'lucide-react';
 import StatusBadge from './StatusBadge';
+import RowActionMenu from '../common/RowActionMenu';
 
 const PAGE_SIZE = 8;
 
@@ -18,8 +19,9 @@ const SkeletonRows = () => (
   </>
 );
 
-const ValidationTable = ({ validations, loading, onViewDetails }) => {
+const ValidationTable = ({ validations, loading, onViewDetails, onDelete, canDelete = false }) => {
   const [page, setPage] = useState(1);
+  const [openMenuId, setOpenMenuId] = useState(null);
   const pageCount = Math.max(1, Math.ceil(validations.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount);
   const startIndex = (safePage - 1) * PAGE_SIZE;
@@ -55,14 +57,23 @@ const ValidationTable = ({ validations, loading, onViewDetails }) => {
                     <StatusBadge status={item.status} />
                   </td>
                   <td className="px-6 py-4">
-                    <button
-                      type="button"
-                      onClick={() => onViewDetails(item.id)}
-                      className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
-                    >
-                      <Eye size={15} />
-                      View Details
-                    </button>
+                    <RowActionMenu
+                      isOpen={openMenuId === item.id}
+                      onToggle={() => setOpenMenuId((current) => (current === item.id ? null : item.id))}
+                      onClose={() => setOpenMenuId(null)}
+                      label={`Actions for ${item.fullName}`}
+                      items={[
+                        { key: 'view', label: 'View Details', icon: Eye, visible: true, onClick: () => onViewDetails(item.id) },
+                        {
+                          key: 'delete',
+                          label: 'Delete',
+                          icon: Trash2,
+                          visible: canDelete,
+                          destructive: true,
+                          onClick: () => onDelete(item.id),
+                        },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))

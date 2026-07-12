@@ -3,6 +3,7 @@ import { Eye, Pencil, Plus, Search, Trash2, ShieldCheck } from 'lucide-react';
 import DashboardLayout from '../../components/layouts/dashboardLayout';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import ToastBanner from '../../components/common/ToastBanner';
+import RowActionMenu from '../../components/common/RowActionMenu';
 import authService from '../../services/authservices';
 import { theme } from '../../constant/theme';
 import { useAuth } from '../../context/AuthContext';
@@ -33,7 +34,7 @@ const normalizeCompany = (company, index) => ({
   raw: company,
 });
 
-const CompanyPage = () => {
+const CompanyManagementPage = () => {
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -48,6 +49,7 @@ const CompanyPage = () => {
   const [viewingCompany, setViewingCompany] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
   const [toast, setToast] = useState(null);
+  const [openMenuId, setOpenMenuId] = useState(null);
   const { currentUser } = useAuth();
 
   const pageSize = 8;
@@ -67,16 +69,18 @@ const CompanyPage = () => {
       const records = extractPayload(response).map(normalizeCompany);
       setCompanies(records);
     } catch (error) {
-      setToast(error?.response?.data?.message || 'Unable to load companies at the moment.');
+      setToast({ type: 'error', message: error?.response?.data?.message || 'Unable to load companies at the moment.' });
       setCompanies([]);
     } finally {
       setLoading(false);
     }
   };
 
-  const canViewCompanies = useMemo(() => hasPermission(currentUser, 'View Companies'));
+  const canViewCompanies = useMemo(() => hasPermission(currentUser, 'View Company'));
   const canCreateCompany = useMemo(() => hasPermission(currentUser, 'Create Company'));
   const canEditCompany = useMemo(() => hasPermission(currentUser, 'Edit Company'));
+  const canToggleCompanyStatus = useMemo(() => hasPermission(currentUser, 'Activate Company'));
+  const canDeleteCompany = useMemo(() => hasPermission(currentUser, 'Delete Company'));
 
   const filteredCompanies = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -141,16 +145,16 @@ const CompanyPage = () => {
 
       if (modalMode === 'create') {
         await authService.createCompany(payload);
-        setToast('Company created successfully.');
+        setToast({ type: 'success', message: 'Company created successfully.' });
       } else {
         await authService.updateCompany(selectedCompany.id, payload);
-        setToast('Company updated successfully.');
+        setToast({ type: 'success', message: 'Company updated successfully.' });
       }
 
       closeModal();
       loadCompanies();
     } catch (error) {
-      setToast(error?.response?.data?.message || 'The company operation could not be completed.');
+      setToast({ type: 'error', message: error?.response?.data?.message || 'The company operation could not be completed.' });
     } finally {
       setSubmitting(false);
     }
@@ -161,11 +165,11 @@ const CompanyPage = () => {
     try {
       const nextStatus = confirmAction.action === 'activate' ? 'active' : 'inactive';
       await authService.toggleCompanyStatus(confirmAction.company.id, nextStatus);
-      setToast(`Company ${nextStatus === 'active' ? 'activated' : 'deactivated'} successfully.`);
+      setToast({ type: 'success', message: `Company ${nextStatus === 'active' ? 'activated' : 'deactivated'} successfully.` });
       setConfirmAction(null);
       loadCompanies();
     } catch (error) {
-      setToast(error?.response?.data?.message || 'The status update failed.');
+      setToast({ type: 'error', message: error?.response?.data?.message || 'The status update failed.' });
       setConfirmAction(null);
     }
   };
@@ -174,11 +178,11 @@ const CompanyPage = () => {
     if (!confirmAction?.company) return;
     try {
       await authService.deleteCompany(confirmAction.company.id);
-      setToast('Company deleted successfully.');
+      setToast({ type: 'success', message: 'Company deleted successfully.' });
       setConfirmAction(null);
       loadCompanies();
     } catch (error) {
-      setToast(error?.response?.data?.message || 'The company could not be deleted.');
+      setToast({ type: 'error', message: error?.response?.data?.message || 'The company could not be deleted.' });
       setConfirmAction(null);
     }
   };
@@ -186,7 +190,7 @@ const CompanyPage = () => {
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        {toast ? <ToastBanner type="success" message={toast} onClose={() => setToast(null)} /> : null}
+        {toast ? <ToastBanner type={toast.type} message={toast.message} onClose={() => setToast(null)} /> : null}
 
         {/* Header */}
         <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
@@ -210,15 +214,27 @@ const CompanyPage = () => {
 
         {/* Search */}
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-            <Search size={16} className="text-slate-400" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search companies"
-              className="w-full bg-transparent text-sm outline-none"
-            />
-          </label>
+          <div className="grid gap-3 md:grid-cols-4">
+            <label className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 md:col-span-3">
+              <div className="flex items-center gap-2">
+                <Search size={16} className="text-slate-400" />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search companies"
+                  className="w-full bg-transparent text-sm outline-none"
+                />
+              </div>
+            </label>
+            <label className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+              <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Status</span>
+              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-full bg-transparent text-sm outline-none">
+                <option value="all">All</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </label>
+          </div>
         </div>
 
         {/* Table */}
@@ -259,30 +275,31 @@ const CompanyPage = () => {
                         {company.createdAt ? new Date(company.createdAt).toLocaleDateString() : '—'}
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-2">
-                          {canViewCompanies ? (
-                            <button type="button" onClick={() => setViewingCompany(company)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
-                              <Eye size={14} className="mr-1 inline" />View
-                            </button>
-                          ) : null}
-                          {canEditCompany ? (
-                            <button type="button" onClick={() => openEditModal(company)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
-                              <Pencil size={14} className="mr-1 inline" />Edit
-                            </button>
-                          ) : null}
-                          {company.status === 'inactive' ? (
-                            <button type="button" onClick={() => setConfirmAction({ action: 'activate', company })} className="rounded-lg border border-emerald-200 px-2.5 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50">
-                              <ShieldCheck size={14} className="mr-1 inline" />Activate
-                            </button>
-                          ) : (
-                            <button type="button" onClick={() => setConfirmAction({ action: 'deactivate', company })} className="rounded-lg border border-amber-200 px-2.5 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-50">
-                              <ShieldCheck size={14} className="mr-1 inline" />Deactivate
-                            </button>
-                          )}
-                          <button type="button" onClick={() => setConfirmAction({ action: 'delete', company })} className="rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50">
-                            <Trash2 size={14} className="mr-1 inline" />Delete
-                          </button>
-                        </div>
+                        <RowActionMenu
+                          isOpen={openMenuId === company.id}
+                          onToggle={() => setOpenMenuId((current) => (current === company.id ? null : company.id))}
+                          onClose={() => setOpenMenuId(null)}
+                          label={`Actions for ${company.name}`}
+                          items={[
+                            { key: 'view', label: 'View Company', icon: Eye, visible: canViewCompanies, onClick: () => setViewingCompany(company) },
+                            { key: 'edit', label: 'Edit Company', icon: Pencil, visible: canEditCompany, onClick: () => openEditModal(company) },
+                            {
+                              key: 'toggle-status',
+                              label: company.status === 'inactive' ? 'Activate Company' : 'Deactivate Company',
+                              icon: ShieldCheck,
+                              visible: canToggleCompanyStatus,
+                              onClick: () => setConfirmAction({ action: company.status === 'inactive' ? 'activate' : 'deactivate', company }),
+                            },
+                            {
+                              key: 'delete',
+                              label: 'Delete Company',
+                              icon: Trash2,
+                              visible: canDeleteCompany,
+                              destructive: true,
+                              onClick: () => setConfirmAction({ action: 'delete', company }),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -412,4 +429,4 @@ const CompanyPage = () => {
   );
 };
 
-export default CompanyPage;
+export default CompanyManagementPage;

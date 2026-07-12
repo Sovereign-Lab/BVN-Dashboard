@@ -19,7 +19,7 @@ const menuItems = [
   // { name: 'Risk Flags', path: '#', icon: <ShieldAlert size={20} /> },
   // { name: 'Banks', path: '#', icon: <Building2 size={20} /> },
   // { name: 'API Keys', path: '#', icon: <KeyRound size={20} /> },
-  { name: 'Reports', path: '#', icon: <BarChart2 size={20} /> },
+  // { name: 'Reports', path: '#', icon: <BarChart2 size={20} /> },
 ];
 
 const Sidebar = ({ isMobileOpen, onClose }) => {
@@ -31,10 +31,11 @@ const canViewUserManagement = hasPermission(currentUser, "View User Management")
   const canViewUsers = hasPermission(currentUser,"View Users");
   const canViewRoles = hasPermission(currentUser, "View Roles");
   const canViewSystemAccess = hasPermission(currentUser, "View System Access");
+  const canViewCompanies = hasPermission(currentUser, "View Company");
   const canViewReports = hasPermission(currentUser, "View Report");
 
   useEffect(() => {
-    const userManagementPaths = ['/user-management/staffs', '/user-management/roles', '/user-management/system-access'];
+    const userManagementPaths = ['/user-management/staffs', '/user-management/roles', '/user-management/system-access', '/user-management/companies'];
     if (userManagementPaths.includes(location.pathname)) {
       setUserManagementOpen(true);
       localStorage.setItem('userManagementOpen', 'true');
@@ -110,6 +111,7 @@ const canViewUserManagement = hasPermission(currentUser, "View User Management")
                       { name: 'Staffs', path: '/user-management/staffs', allowed: canViewUsers },
                       { name: 'Roles', path: '/user-management/roles', allowed: canViewRoles },
                       { name: 'System Access', path: '/user-management/system-access', allowed: canViewSystemAccess },
+                      { name: 'Companies', path: '/user-management/companies', allowed: canViewCompanies },
                     ].filter((subItem) => subItem.allowed).map((subItem) => (
                       <NavLink
                         key={subItem.path}

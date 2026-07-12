@@ -4,7 +4,7 @@ import DashboardLayout from '../../components/layouts/dashboardLayout';
 import ToastBanner from '../../components/common/ToastBanner';
 import authService from '../../services/authservices';
 import { useAuth } from '../../context/AuthContext';
-import { hasAnyPermission } from '../../utils/permissions';
+import { hasPermission } from '../../utils/permissions';
 
 const extractPayload = (response) => {
   const payload = response?.data ?? response;
@@ -48,15 +48,7 @@ const SystemAccessPage = () => {
     loadPermissions();
   }, []);
 
-  const canViewSystemAccess = useMemo(() => hasAnyPermission(currentUser, [
-    'view.system.access',
-    'view.permissions',
-    'view.access',
-    'permissions.view',
-    'access.view',
-    'manage.roles',
-    'permission.manage',
-  ]), [currentUser]);
+  const canViewSystemAccess = useMemo(() => hasPermission(currentUser, 'View System Access'));
 
   const filteredPermissions = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -74,7 +66,7 @@ const SystemAccessPage = () => {
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        {toast ? <ToastBanner type="info" message={toast} onClose={() => setToast(null)} /> : null}
+        {toast ? <ToastBanner type="error" message={toast} onClose={() => setToast(null)} /> : null}
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-blue-800">User management</p>

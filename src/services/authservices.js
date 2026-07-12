@@ -99,7 +99,18 @@ createStaff: async (data) => {
   return response.data;
 },
 updateStaff: async (id, data) => {
-  const response = await api.put(`users/v1/${id}`, data);
+  const token = localStorage.getItem("token");
+
+  const response = await api.put(
+    `users/v1/update/${id}`,
+    data,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
   return response.data;
 },
 toggleStaffStatus: async (id, status) => {
@@ -128,6 +139,54 @@ deleteRole: async (id) => {
 },
 getPermissions: async () => {
   const response = await api.get("permission/v1/all");
+  return response.data;
+},
+//GET current user's profile
+getProfile: async () => {
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    return { success: false, status: 401, message: 'Unauthorized' };
+  }
+
+  const response = await api.get("users/v1/details", {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  return response.data;
+},
+//update current user's profile
+updateProfile: async (id, data) => {
+  const token = localStorage.getItem("token");
+
+  const response = await api.put(
+    `users/v1/update/${id}`,
+    data,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  return response.data;
+},
+//change current user's password
+changePassword: async (data) => {
+  const token = localStorage.getItem("token");
+
+  const response = await api.post(
+    "users/v1/change-password",
+    data,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
   return response.data;
 }
 };

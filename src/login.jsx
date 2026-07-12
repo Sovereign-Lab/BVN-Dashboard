@@ -3,6 +3,7 @@ import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { theme } from './constant/theme';
 import authService from './services/authservices';
 import {useNavigate} from "react-router-dom";
+import { useAuth } from './context/AuthContext';
 
 const LoginPage = () => {
   const [email, setEmail] = useState('washim@effix.io');
@@ -10,6 +11,7 @@ const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { refreshUser } = useAuth();
 
 
   const handleLogin = async (e) => {
@@ -26,6 +28,7 @@ const LoginPage = () => {
 
       if (response.success) {
           localStorage.setItem("token", response.tokens.accessToken);
+        await refreshUser();
         navigate('/dashboard')
       } else {
       alert(response.message || "Login failed");

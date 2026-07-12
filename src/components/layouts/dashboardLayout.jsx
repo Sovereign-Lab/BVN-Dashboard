@@ -7,7 +7,7 @@ const DashboardLayout = ({ children }) => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   return (
-    <div className="flex min-h-screen overflow-hidden bg-slate-50 text-left font-sans">
+    <div className="flex h-screen overflow-hidden bg-slate-50 text-left font-sans">
       <Sidebar isMobileOpen={isMobileOpen} onClose={() => setIsMobileOpen(false)} />
 
       {isMobileOpen && (

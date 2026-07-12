@@ -9,10 +9,12 @@ import { useAuth } from '../../context/AuthContext';
 import { hasPermission } from '../../utils/permissions';
 
 const initialFormState = {
+  staffId: '',
   firstName: '',
   lastName: '',
   email: '',
   phoneNumber: '',
+  company: '',
   department: '',
   designation: '',
   password: '',
@@ -57,6 +59,7 @@ const normalizeStaff = (customer, index) => {
 
   return {
     id: customer._id || customer.id || customer.userId || `staff-${index + 1}`,
+    staffId: customer.staffId || customer.staff_Id,
     firstName: customer.firstName || customer.first_name || '',
     lastName: customer.lastName || customer.last_name || '',
     fullName: [customer.firstName || customer.first_name, customer.middleName || customer.middle_name, customer.lastName || customer.last_name]
@@ -153,7 +156,7 @@ const StaffManagementPage = () => {
     return staffs.filter((staff) => {
       const matchesSearch =
         !query ||
-        [staff.fullName, staff.email, staff.department, staff.designation, staff.role]
+        [staff.fullName, staff.email, staff.department, staff.designation, staff.role, staff.staffId]
           .join(' ')
           .toLowerCase()
           .includes(query);
@@ -189,6 +192,7 @@ const StaffManagementPage = () => {
     setModalMode('edit');
     setSelectedStaff(staff);
     setForm({
+      staffId: staff.staffId,
       firstName: staff.firstName,
       lastName: staff.lastName,
       email: staff.email,
@@ -205,6 +209,7 @@ const StaffManagementPage = () => {
 
   const validateForm = () => {
     const nextErrors = {};
+    if (!form.staffId.trim()) nextErrors.staffId = 'staffId name is required.';
     if (!form.firstName.trim()) nextErrors.firstName = 'First name is required.';
     if (!form.lastName.trim()) nextErrors.lastName = 'Last name is required.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) nextErrors.email = 'Enter a valid email address.';
@@ -232,6 +237,7 @@ const StaffManagementPage = () => {
     setSubmitting(true);
     try {
       const payload = {
+        staffId:form.staffId.trim(),
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
         email: form.email.trim(),
@@ -374,7 +380,7 @@ const StaffManagementPage = () => {
                 <tbody className="divide-y divide-slate-100 bg-white">
                   {visibleStaffs.map((staff) => (
                     <tr key={staff.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-3 font-medium text-slate-700">{staff.id}</td>
+                      <td className="px-4 py-3 font-medium text-slate-700">{staff.staffId}</td>
                       <td className="px-4 py-3">
                         <div className="font-medium text-slate-900">{staff.fullName}</div>
                       </td>
@@ -471,27 +477,92 @@ const StaffManagementPage = () => {
                 {errors.phoneNumber ? <span className="mt-1 block text-xs text-rose-600">{errors.phoneNumber}</span> : null}
               </label>
               <label className="text-sm text-slate-600">
-                <span className="mb-1 block font-medium text-slate-700">Department</span>
-                <input value={form.department} onChange={(event) => setForm((current) => ({ ...current, department: event.target.value }))} className="w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-slate-400" />
-                {errors.department ? <span className="mt-1 block text-xs text-rose-600">{errors.department}</span> : null}
-              </label>
+                  <span className="mb-1 block font-medium text-slate-700">
+                    Department
+                  </span>
+
+                  <select
+                    value={form.department}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        department: event.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-slate-400"
+                  >
+                    <option value="">Select Department</option>
+
+                    {[
+                      "ICT",
+                      "Credit",
+                      "Finance",
+                      "Operation",
+                      "Admin",
+                      "Marketing",
+                      "Internal Control",
+                      "Audit",
+                    ].map((department) => (
+                      <option key={department} value={department}>
+                        {department}
+                      </option>
+                    ))}
+                  </select>
+
+                  {errors.department ? (
+                    <span className="mt-1 block text-xs text-rose-600">
+                      {errors.department}
+                    </span>
+                  ) : null}
+                </label>
               <label className="text-sm text-slate-600">
                 <span className="mb-1 block font-medium text-slate-700">Designation</span>
                 <input value={form.designation} onChange={(event) => setForm((current) => ({ ...current, designation: event.target.value }))} className="w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-slate-400" />
                 {errors.designation ? <span className="mt-1 block text-xs text-rose-600">{errors.designation}</span> : null}
               </label>
               {modalMode === 'create' ? (
-                <label className="text-sm text-slate-600 md:col-span-2">
+                <label className="text-sm text-slate-600">
                   <span className="mb-1 block font-medium text-slate-700">Password</span>
                   <input type="password" value={form.password} onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))} className="w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-slate-400" />
                   {errors.password ? <span className="mt-1 block text-xs text-rose-600">{errors.password}</span> : null}
                 </label>
               ) : null}
               <label className="text-sm text-slate-600">
-                <span className="mb-1 block font-medium text-slate-700">Access Level</span>
-                <input value={form.accessLevel} onChange={(event) => setForm((current) => ({ ...current, accessLevel: event.target.value }))} className="w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-slate-400" />
-                {errors.accessLevel ? <span className="mt-1 block text-xs text-rose-600">{errors.accessLevel}</span> : null}
+                <span className="mb-1 block font-medium text-slate-700">staff Id</span>
+                <input value={form.staffId} onChange={(event) => setForm((current) => ({ ...current, staffId: event.target.value }))} className="w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-slate-400" />
+                {errors.staffId ? <span className="mt-1 block text-xs text-rose-600">{errors.staffId}</span> : null}
               </label>
+              <label className="text-sm text-slate-600">
+              
+            <span className="mb-1 block font-medium text-slate-700">
+              Access Level
+            </span>
+
+                  <select
+                    value={form.accessLevel}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        accessLevel: Number(event.target.value),
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-slate-400"
+                  >
+                    <option value="">Select Access Level</option>
+
+                    {Array.from({ length: 5 }, (_, index) => (
+                      <option key={index + 1} value={index + 1}>
+                        {index + 1}
+                      </option>
+                    ))}
+                  </select>
+
+                  {errors.accessLevel ? (
+                    <span className="mt-1 block text-xs text-rose-600">
+                      {errors.accessLevel}
+                    </span>
+                  ) : null}
+                </label>
               <label className="text-sm text-slate-600">
                 <span className="mb-1 block font-medium text-slate-700">Role</span>
                 <select value={form.role} onChange={(event) => setForm((current) => ({ ...current, role: event.target.value }))} className="w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-slate-400">

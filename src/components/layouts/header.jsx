@@ -90,11 +90,25 @@ const Header = ({ onMenuToggle, onLogoutStart }) => {
             </div>
 
             <div className="mt-2 space-y-1">
-              <button type="button" className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 transition hover:bg-slate-50">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsProfileOpen(false);
+                  navigate('/profile');
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 transition hover:bg-slate-50"
+              >
                 <UserCircle2 size={16} />
                 Profile
               </button>
-              <button type="button" className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 transition hover:bg-slate-50">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsProfileOpen(false);
+                  navigate('/settings');
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 transition hover:bg-slate-50"
+              >
                 <Settings size={16} />
                 Settings
               </button>

@@ -25,21 +25,19 @@ const extractPayload = (response) => {
 };
 
 const normalizeRole = (role, index) => {
-  const permissionIds = (role.permissions || role.permissionIds || []).map((permission) => {
-    if (typeof permission === 'object' && permission !== null) {
-      return permission._id || permission.id || '';
-    }
-    return permission;
-  }).filter(Boolean);
+  const permissions = role.permissions || role.permissionIds || [];
 
   return {
     id: role._id || role.id || `role-${index + 1}`,
-    name: role.name || role.roleName || 'N/A',
-    description: role.description || 'No description provided',
-    permissions: permissionIds,
-    permissionCount: permissionIds.length,
-    status: String(role.status || '').toLowerCase() === 'active' ? 'active' : 'inactive',
-    createdAt: role.createdAt || role.created_at || '',
+    name: role.name || role.roleName || "N/A",
+    description: role.description || "No description provided",
+    permissions,
+    permissionCount: permissions.length,
+    status:
+      String(role.status || "").toLowerCase() === "active"
+        ? "active"
+        : "inactive",
+    createdAt: role.createdAt || role.created_at || "",
     raw: role,
   };
 };
@@ -281,7 +279,9 @@ const RolesPage = () => {
                     <tr key={role.id} className="hover:bg-slate-50">
                       <td className="px-4 py-3 font-medium text-slate-900">{role.name}</td>
                       <td className="px-4 py-3 text-slate-600">{role.description}</td>
-                      <td className="px-4 py-3 text-slate-600">{role.permissionCount}</td>
+                      <td className="px-4 py-3 text-slate-600">
+                      {role.permissionCount}
+                      </td>
                       <td className="px-4 py-3">
                         <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${role.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{role.status}</span>
                       </td>
@@ -383,7 +383,7 @@ const RolesPage = () => {
             </div>
             <div className="mt-6 space-y-3 text-sm text-slate-600">
               <div><span className="font-semibold text-slate-700">Description</span><div>{viewingRole.description}</div></div>
-              <div><span className="font-semibold text-slate-700">Permissions</span><div>{viewingRole.permissionCount}</div></div>
+              <div><span className="font-semibold text-slate-700">Permissions <b>({viewingRole.permissionCount})</b></span><div>{viewingRole.permissions.map((permission) => permission.name).join(", ")}</div></div>
               <div><span className="font-semibold text-slate-700">Status</span><div>{viewingRole.status}</div></div>
             </div>
           </div>

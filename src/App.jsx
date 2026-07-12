@@ -5,11 +5,16 @@ import ValidationHistoryPage from "./pages/validation/ValidationHistoryPage";
 import StaffManagementPage from "./pages/userManagement/StaffManagementPage";
 import RolesPage from "./pages/userManagement/RolesPage";
 import SystemAccessPage from "./pages/userManagement/SystemAccessPage";
+import ProfilePage from "./pages/profile/ProfilePage";
+import SettingsPage from "./pages/settings/SettingsPage";
 import ProtectedRoute from "./protectedRoute";
+import SessionManager from "./components/common/SessionManager";
 
 function App() {
   return (
-    <Routes>
+    <>
+      <SessionManager />
+      <Routes>
       <Route path="/" element={<LoginPage />} />
       <Route
         path="/dashboard"
@@ -51,7 +56,24 @@ function App() {
           </ProtectedRoute>
         }
       />
-    </Routes>
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <ProfilePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/settings"
+        element={
+          <ProtectedRoute>
+            <SettingsPage />
+          </ProtectedRoute>
+        }
+      />
+      </Routes>
+    </>
   );
 }
 
